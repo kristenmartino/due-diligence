@@ -1,0 +1,18 @@
+{
+  "company": "Tidewater Freight",
+  "budget": 300000,
+  "quarters": 8,
+  "tail": 4,
+  "levels": {
+    "training": { "cost": [0, 40000, 90000, 160000] },
+    "monitoring": { "cost": [0, 60000, 130000, 220000] },
+    "hotline": { "cost": [0, 30000, 70000, 130000] },
+    "diligence": { "cost": [0, 50000, 110000, 200000] }
+  },
+  "detect": { "m": [0.02, 0.10, 0.18, 0.25], "h": [0.03, 0.12, 0.20, 0.26] },
+  "schemes": [
+    { "id": "agent", "name": "A sales agent pays bribes to win port contracts", "start": 0.06, "trainF": [1, 0.9, 0.8, 0.75], "diligF": [1, 0.6, 0.35, 0.2], "wM": 0.6, "wH": 0.6, "harm": 40000, "self": 300000, "ext": 1500000 },
+    { "id": "records", "name": "A sales team books revenue early to hit targets", "start": 0.05, "trainF": [1, 0.7, 0.5, 0.4], "diligF": [1, 1, 1, 1], "wM": 1, "wH": 0.5, "harm": 30000, "self": 150000, "ext": 600000 },
+    { "id": "safety", "name": "A depot hides missed safety inspections", "start": 0.04, "trainF": [1, 0.75, 0.6, 0.5], "diligF": [1, 1, 1, 1], "wM": 0.4, "wH": 1, "harm": 50000, "self": 200000, "ext": 1200000 }
+  ]
+}

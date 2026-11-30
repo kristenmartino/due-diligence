@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = (() => { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const { overflow, shell, WIDTHS, SCHEMES } = require('./vendor/study-kit/widths.js');
-const RE = require('./math/risk.js');
+const RE = require('./math/risk.js'), CE = require('./math/compliance.js');
 
 const SCRATCH = process.env.SCRATCH || require('os').tmpdir();
 // claude.ai serves the artifact body inside its own document; shell() reproduces that wrapper.
@@ -22,8 +22,9 @@ const file = path.join(SCRATCH, 'due-diligence-test.html');
 fs.writeFileSync(file, shell(body));
 const URL = 'file://' + file;
 const BANK = JSON.parse(/const BANK = (.*?);<\/script>/s.exec(html)[1]);
+const CPB = BANK.compliance, CPD = CPB.data, CP_REFS = CE.refs(CPD), CREF = k => CPB.ref.find(x => x.k === k);
 const RKB = BANK.risk, RKD = RKB.data, RK_REFS = RE.refs(RKD), REF = k => RKB.ref.find(x => x.k === k);
-const OUTLINE = { rap1: [6, 15, 12], ecp1: [5, 12, 10], rti1: [5, 12, 10], sst1: [5, 12, 10], orr1: [5, 12, 10], emr1: [4, 10, 8], rcu1: [4, 10, 8], crc1: [4, 10, 8] };
+const OUTLINE = { pol1: [4, 10, 8], inv1: [5, 12, 10], tpd1: [5, 12, 10], abc1: [5, 12, 10], reg1: [4, 10, 8], gcc1: [4, 10, 8], rap1: [6, 15, 12], ecp1: [5, 12, 10], rti1: [5, 12, 10], sst1: [5, 12, 10], orr1: [5, 12, 10], emr1: [4, 10, 8], rcu1: [4, 10, 8], crc1: [4, 10, 8] };
 const BARE = t => /\b(CDO|CRO|CPO|CCO)\b/.test(String(t).replace(/\((CDO|CRO|CPO|CCO)\)/g, ''));
 const NO_NATIVE = () => { for (const k of ['alert', 'confirm', 'prompt']) window[k] = () => { throw new Error('native ' + k + ' called'); }; };
 
@@ -62,6 +63,16 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     return (await page.locator('#rk-score .v').first().textContent()).trim();
   };
 
+  // Sets a compliance program (eight levels) through the page and submits it; returns the debrief score text.
+  const playCp = async (page, plan, opts) => {
+    await go(page, '', '.lanebtn'); await go(page, '#run-dgn-2', '.risk');
+    for (let y = 0; y < 2; y++) for (let i = 0; i < 4; i++) await page.locator('[data-act="cp-level"][data-y="' + y + '"][data-id="' + CE.AREAS[i] + '"][data-v="' + plan[y * 4 + i] + '"]').click();
+    if (opts && opts.reload) { await page.reload(); await page.waitForSelector('.risk');
+      ok((await page.locator('[data-act="cp-level"][aria-pressed="true"]').evaluateAll(b => b.map(x => x.dataset.v))).join('') === plan.join(''), 'compliance: a reload keeps the program'); }
+    await act(page, 'cp-submit'); await page.waitForSelector('#cp-score');
+    return (await page.locator('#cp-score .v').first().textContent()).trim();
+  };
+
   // ---- 1. every screen, every width, both themes (system scheme and the forced opposite theme)
   const lessonIds = [].concat(...BANK.decks.map(d => d.lessons.map(l => l.id)));
   for (const w of WIDTHS) for (const scheme of SCHEMES) {
@@ -82,12 +93,14 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     }
     for (const id of lessonIds) { await go(page, '#lesson-' + id, '.prose'); if (await page.locator('.opt').count()) await page.locator('.opt').first().click(); await fit(page, tag + ' lesson ' + id); }
     await go(page, '#run-dgn-1', '.risk'); await fit(page, tag + ' risk plan, over the appetite');
+    await playCp(page, CREF('best').plan); await fit(page, tag + ' compliance debrief');
+    await go(page, '#run-dgn-2', '.risk'); await fit(page, tag + ' compliance plan');
     await playPlan(page, REF('best').plan); await fit(page, tag + ' risk debrief');
     await go(page, '', '.lanebtn');
     await act(page, 'theme', scheme === 'dark' ? 'light' : 'dark');
     ok(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === (scheme === 'dark' ? 'light' : 'dark'), tag + ' theme switch sets data-theme');
     await fit(page, tag + ' home, forced other theme');
-    for (const h of ['#lane-chief-risk-officer', '#lane-chief-compliance-officer', '#run-dgn-1'].concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
+    for (const h of ['#lane-chief-risk-officer', '#lane-chief-compliance-officer', '#run-dgn-1', '#run-dgn-2'].concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
     await go(page, '#run-dgn-1', '[data-act="rk-debrief"]'); await act(page, 'rk-debrief'); await page.waitForSelector('#rk-score'); await fit(page, tag + ' risk debrief, forced other theme');
     await ctx.close();
   }
@@ -151,9 +164,9 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(/last visited/.test(await page.locator('.lanebtn[data-id="chief-risk-officer"]').textContent()), 'home marks the last lane');
     ok(/Saved on this device/.test(await page.locator('#prefs-saved').textContent()), 'save line without Claude');
     ok(BANK.craft.length === 0 && BANK.runs.length === 0 && BANK.roleplays.length === 0, 'Phase 1: no Craft packets or role-plays yet');
-    await go(page, '#lane-chief-compliance-officer', '.planrow');
+    await go(page, '#lane-chief-compliance-officer', '.secrow');
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-compliance-officer'), 'Chief Compliance Officer sections and ids: ' + (secIds('chief-compliance-officer') || 'none until the decks are switched on'));
-    ok(BANK.decks.length === 0 || secIds('chief-compliance-officer') === 'chief-compliance-officer-program', 'with the decks switched on, the compliance lane holds the program deck');
+    ok(BANK.decks.length === 0 || secIds('chief-compliance-officer') === ['program', 'program-sim', 'policies', 'investigations', 'third-parties', 'anti-bribery', 'regulators', 'c-suite'].map(x => 'chief-compliance-officer-' + x).join(), 'Phase 3: the compliance lane holds the program deck, the sim and the six Phase 3 decks in order');
     ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the compliance lane');
     ok(BANK.kitVersion === 'v0.2.3', 'study-kit pinned to v0.2.3');
     ok(BANK.prefix.craft === 'DG' && BANK.prefix.run === 'DGN' && BANK.prefix.rp === 'DGL', 'id prefixes DG, DGN, DGL');
@@ -242,6 +255,37 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(RKB.lesson.every(p => dTxt.indexOf(p) !== -1) && !BARE(dTxt), 'risk: the debrief shows every lesson paragraph, no bare acronym');
     await act(page, 'rk-again'); await playPlan(page, REF('lowRet').plan);
     ok((await page.locator('#rk-score .v').nth(3).textContent()).trim() === '100.0', 'risk: best so far keeps the higher score');
+    await ctx.close();
+  }
+
+  // ---- 2d. the compliance sim (DGN-2): reference plans through the page equal the engine; the budget block; reload; start over
+  {
+    const { ctx, page } = await newPage();
+    ok(CPB.compared === CP_REFS.valid && CPB.nValid === CP_REFS.valid && CP_REFS.n === 65536 && CP_REFS.valid < CP_REFS.n, 'compliance: the build compared every in-budget plan (' + CP_REFS.valid + ' of 65,536)');
+    ok(CREF('best').plan.join('') === CP_REFS.best.plan.join('') && CP_REFS.ties === 1, 'compliance: the bank\'s best plan is the engine\'s unique best');
+    await go(page, '#run-dgn-2', '.risk');
+    const brief = await page.locator('main').textContent();
+    ok(CPB.briefing.every(p => brief.indexOf(p) !== -1) && !BARE(brief), 'compliance: briefing shown, no bare acronym');
+    // strong everywhere in year 1 is over budget
+    for (const a of CE.AREAS) await page.locator('[data-act="cp-level"][data-y="0"][data-id="' + a + '"][data-v="3"]').click();
+    const y1 = CE.spendYear(CPD, [3, 3, 3, 3, 0, 0, 0, 0], 0);
+    ok(await page.locator('[data-act="cp-submit"]').isDisabled() && (await page.locator('#cp-budget').textContent()).indexOf('Year 1 is over budget by $' + (y1 - CPD.budget).toLocaleString('en-US')) === 0, 'compliance: an over-budget year blocks submit and says by how much');
+    ok((await page.locator('#cp-live .v').first().textContent()) === '$' + y1.toLocaleString('en-US') && await page.locator('.meter.over').count() === 1, 'compliance: the live spend equals the engine and one meter is over');
+    await act(page, 'cp-reset'); await page.waitForSelector('.cfm'); await page.locator('[data-cfm="ok"]').click(); await page.waitForSelector('.risk');
+    ok((await page.evaluate(() => (window.__dd.cp.get('draft') || {}).plan || [])).join('') === '00000000', 'compliance: start over resets the program');
+    for (const k of ['same', 'front', 'allDd', 'maxSpend', 'best']) {
+      const s = await playCp(page, CREF(k).plan, k === 'same' ? { reload: true } : null), want = CE.score(CE.play(CPD, CREF(k).plan), CP_REFS.t0, CP_REFS.tb).toFixed(1);
+      ok(s === want && want === CREF(k).score.toFixed(1), 'compliance: the ' + k + ' plan scores ' + s + ' through the page (engine ' + want + ')');
+    }
+    ok(/You found the best plan/.test(await page.locator('#cp-verdict').textContent()), 'compliance: the best plan is recognised');
+    const B = CE.play(CPD, CREF('best').plan);
+    const open = await page.locator('#cp-schemes tbody tr').evaluateAll(r => r.map(x => x.children[2].textContent));
+    ok(open.join() === B.schemes.map(x => Math.round(x.open * 100) + '%').join(), 'compliance: the scheme table equals the engine');
+    ok((await page.locator('#cp-compare tbody tr').count()) === CPB.ref.length + 1, 'compliance: the comparison lists every reference plan and yours');
+    const dTxt = await page.locator('main').textContent();
+    ok(CPB.lesson.every(p => dTxt.indexOf(p) !== -1) && !BARE(dTxt), 'compliance: the debrief shows every lesson paragraph, no bare acronym');
+    await act(page, 'cp-again'); await playCp(page, CREF('allDd').plan);
+    ok((await page.locator('#cp-score .v').nth(3).textContent()).trim() === '100.0', 'compliance: best so far keeps the higher score');
     await ctx.close();
   }
 

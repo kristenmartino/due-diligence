@@ -29,7 +29,7 @@ const bareAcronym = t => /\b(CDO|CRO|CPO|CCO)\b/.test(String(t).replace(/\((CDO|
 // Link ids use the dash form only (#lane-chief-risk-officer, #stage-dg-1-1).
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ORDER = 'chief-risk-officer,chief-compliance-officer,chief-privacy-officer';
-const SIM_ROUTES = ['#run-dgn-1'];
+const SIM_ROUTES = ['#run-dgn-1', '#run-dgn-2'];
 for (const ln of L.lanes) {
   if (!ID.test(ln.id)) errors.push('lane ' + ln.id + ': bad id');
   claim(ln.id, 'lane'); laneIds.push(ln.id);
@@ -70,7 +70,10 @@ const BLOOM = ['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create
 const OUTLINE = { rap1: { counts: [3, 3, 3, 2, 2, 2], cards: 12 }, ecp1: { counts: [3, 3, 2, 2, 2], cards: 10 },
   // Phase 2 (outline approved Nov 29): the Chief Risk Officer lane complete.
   rti1: { counts: [3, 3, 2, 2, 2], cards: 10 }, sst1: { counts: [3, 3, 2, 2, 2], cards: 10 }, orr1: { counts: [3, 3, 2, 2, 2], cards: 10 },
-  emr1: { counts: [3, 3, 2, 2], cards: 8 }, rcu1: { counts: [3, 3, 2, 2], cards: 8 }, crc1: { counts: [3, 3, 2, 2], cards: 8 } };
+  emr1: { counts: [3, 3, 2, 2], cards: 8 }, rcu1: { counts: [3, 3, 2, 2], cards: 8 }, crc1: { counts: [3, 3, 2, 2], cards: 8 },
+  // Phase 3 (outline approved Nov 29): the compliance lane complete.
+  pol1: { counts: [3, 3, 2, 2], cards: 8 }, inv1: { counts: [3, 3, 2, 2, 2], cards: 10 }, tpd1: { counts: [3, 3, 2, 2, 2], cards: 10 },
+  abc1: { counts: [3, 3, 2, 2, 2], cards: 10 }, reg1: { counts: [3, 3, 2, 2], cards: 8 }, gcc1: { counts: [3, 3, 2, 2], cards: 8 } };
 const TIER = /\([^()]*\b(Read|Relayed|Inferred|Computed)\b[^()]*\)\s*$/;
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 const outLink = k => { if (!OUT[k]) { errors.push('unknown outside link ' + k); return null; } return OUT[k]; };
@@ -228,6 +231,50 @@ const risk = (() => {
     ref: Object.keys(ref).map(k => { const r = ref[k]; return { k, plan: r.plan, text: text(r.plan), valid: r.valid, total: r.total, tail: r.tail, mitigation: r.mitigation, premium: r.premium, kept: r.eRet, score: RK.score(r, R.t0, R.tb) }; }) });
 })();
 
+// ---- Compliance program build (DGN-2): engine math/compliance.js, checked against math/compliance.py above. Every claim
+// the debrief makes is asserted here from the engine.
+const CP = require('./math/compliance.js'), CPD = require('./data/compliance.json'), CPC = require('./content/compliance.js');
+claim(CPC.id, 'game'); GAMES.push(CPC.id);
+const compliance = (() => {
+  const w = 'compliance', R = mc.compliance, B = R.best, A = CP.AREAS, LVN = ['none', 'light', 'standard', 'strong'];
+  const sc = r => CP.score(r, R.t0, R.tb).toFixed(1);
+  const bestBy = f => { let b = null; for (const p of CP.all()) { if (!f(p)) continue; const r = CP.play(CPD, p); if (r.valid && (!b || r.total < b.total)) b = r; } return b; };
+  const same = bestBy(p => p.slice(0, 4).join('') === p.slice(4).join('')), front = bestBy(p => CP.spendYear(CPD, p, 0) > CP.spendYear(CPD, p, 1));
+  const noDd = bestBy(p => p[3] === 0 && p[7] === 0), mon = bestBy(p => p[1] > 0 && p[5] > 0), noHot = bestBy(p => p[2] === 0 && p[6] === 0), noTrain = bestBy(p => p[0] === 0 && p[4] === 0);
+  const allDd = CP.play(CPD, [0, 0, 0, 3, 0, 0, 0, 3]), maxS = bestBy(p => CP.spendYear(CPD, p, 0) === CPD.budget && CP.spendYear(CPD, p, 1) === CPD.budget), none = R.none, bp = B.plan;
+  if (R.ties !== 1) errors.push(w + ': the best plan should be unique');
+  if (!(R.t0 > R.tb)) errors.push(w + ': doing nothing should cost more than the best plan');
+  if (!(R.valid > 0 && R.valid < R.n)) errors.push(w + ': the budget should rule out some plans and allow others');
+  // Lesson 1: no monitoring in either year.
+  if (!(bp[1] === 0 && bp[5] === 0)) errors.push(w + ' lesson 1: the best plan should never fund monitoring');
+  // Lesson 2: open chances fall for every scheme.
+  if (!B.schemes.every((x, i) => x.open < none.schemes[i].open)) errors.push(w + ' lesson 2: the best plan should lower every scheme\'s chance of running past quarter 8');
+  // Lesson 3: no hotline and monitoring-both-years both score below 100 and below the best.
+  if (!(noHot.total > R.tb && mon.total > R.tb && +sc(noHot) < 100 && +sc(mon) < 100)) errors.push(w + ' lesson 3: no hotline and monitoring in both years should both score below the best');
+  // Lesson 4: the best spends more in year 2; same-both-years and front-loaded plans score lower.
+  if (!(B.spend[1] > B.spend[0] && same.total > R.tb && front.total > R.tb && +sc(same) < 100 && +sc(front) < 100)) errors.push(w + ' lesson 4: the best should spend more in year 2, and same and front-loaded plans score lower');
+  // Lesson 5: all into due diligence and full budget both years score lower; all-DD leaves the other two schemes as open as doing nothing.
+  const othersOpen = CPD.schemes.every((s, i) => s.id === 'agent' || Math.abs(allDd.schemes[i].open - none.schemes[i].open) < 1e-12);
+  if (!(allDd.valid && +sc(allDd) < +sc(maxS) && maxS.total > R.tb && othersOpen)) errors.push(w + ' lesson 5: all into due diligence should score below the full-budget plan and leave the other schemes untouched');
+  // Lesson 6: only the agent scheme responds to due diligence.
+  if (!(CPD.schemes.filter(s => s.diligF.some(x => x < 1)).map(s => s.id).join() === 'agent' && noDd.total > R.tb && noTrain.total > R.tb)) errors.push(w + ' lesson 6: due diligence should act only on the agent scheme, and dropping it or training should cost more');
+  const usd = d => '$' + Math.round(d).toLocaleString('en-US'), pct = x => Math.round(x * 100) + '%';
+  const yearText = y => listText(A.map((a, i) => [a, bp[y * 4 + i]]).filter(x => x[1] > 0).map(x => LVN[x[1]] + ' ' + ({ training: 'training', monitoring: 'monitoring', hotline: 'hotline', diligence: 'due diligence' })[x[0]]));
+  const costText = a => CPD.levels[a].cost.slice(1).map(usd).join(', ') + ' a year';
+  const V = { company: CPD.company, budget: usd(CPD.budget), tail: CPD.tail, nValid: R.valid.toLocaleString('en-US'), nPlans: R.n.toLocaleString('en-US'),
+    schemeText: listText(CPD.schemes.map(s => s.name.charAt(0).toLowerCase() + s.name.slice(1))),
+    trainCost: costText('training'), monCost: costText('monitoring'), hotCost: costText('hotline'), ddCost: costText('diligence'),
+    bestY1: yearText(0), bestY2: yearText(1), bestY1Spend: usd(B.spend[0]), bestY2Spend: usd(B.spend[1]), bestExp: usd(B.expected), bestTotal: usd(B.total), noneTotal: usd(none.total),
+    noneOpen: listText(none.schemes.map(x => pct(x.open))), bestOpen: listText(B.schemes.map(x => pct(x.open))),
+    noHotScore: sc(noHot), monScore: sc(mon), sameScore: sc(same), frontScore: sc(front), allDdScore: sc(allDd), maxScore: sc(maxS), noDdScore: sc(noDd), noTrainScore: sc(noTrain) };
+  const { out } = simText(CPC, V, w);
+  for (const s of CPD.schemes) if (bareAcronym(s.name)) errors.push(w + ': bare colliding acronym in scheme ' + s.id);
+  const text = p => ['Year 1', 'Year 2'].map((y, k) => y + ': ' + A.map((a, i) => a + ' ' + LVN[p[k * 4 + i]]).join(', ')).join('; ');
+  const ref = { best: B, same, front, allDd, maxSpend: maxS };
+  return Object.assign(out, { data: CPD, t0: R.t0, tb: R.tb, nValid: R.valid, compared: R.compared,
+    ref: Object.keys(ref).map(k => { const r = ref[k]; return { k, plan: r.plan, text: text(r.plan), valid: r.valid, total: r.total, program: r.program, expected: r.expected, spend: r.spend, score: CP.score(r, R.t0, R.tb) }; }) });
+})();
+
 // Engines: no Craft packets or role-plays yet (Phase 4).
 const craft = loadCraft([], { dir: path.join(here, 'build', 'craft'), idPrefix: PREFIX.craft, lessonIds: lessonIdSet, takenIds: new Set() });
 errors.push(...craft.errors);
@@ -254,16 +301,17 @@ if (process.argv.includes('--record')) {
 
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const kitVersion = read('vendor/study-kit/VERSION').split('\n')[0].trim();
-const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, risk };
+const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, risk, compliance };
 const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);
 const json = JSON.stringify(bank).replace(/<\//g, '<\\/').split(LS).join('\\u2028').split(PS).join('\\u2029');
 const tpl = read('index.src.html');
-for (const t of ['__BANK__', '__STUDY_KIT__', '__SHELL_CSS__', '__KIT_CSS__', '__RK_ENGINE__']) if (tpl.split(t).length !== 2) { console.error('template must contain one ' + t); process.exit(1); }
+for (const t of ['__BANK__', '__STUDY_KIT__', '__SHELL_CSS__', '__KIT_CSS__', '__RK_ENGINE__', '__CP_ENGINE__']) if (tpl.split(t).length !== 2) { console.error('template must contain one ' + t); process.exit(1); }
 const kit = read('vendor/study-kit/study-kit.js').replace(/<\//g, '<\\/');
+const cpEngine = read('math/compliance.js').replace(/<\//g, '<\\/');
 const rkEngine = read('math/risk.js').replace(/<\//g, '<\\/');
 const out = tpl.replace('__SHELL_CSS__', () => read('vendor/study-kit/shell.css')).replace('__KIT_CSS__', () => read('vendor/study-kit/study-kit.css'))
-  .replace('__STUDY_KIT__', () => kit).replace('__RK_ENGINE__', () => rkEngine).replace('__BANK__', () => json);
+  .replace('__STUDY_KIT__', () => kit).replace('__RK_ENGINE__', () => rkEngine).replace('__CP_ENGINE__', () => cpEngine).replace('__BANK__', () => json);
 fs.mkdirSync(path.join(here, 'build'), { recursive: true });
 fs.writeFileSync(path.join(here, 'build', 'index.html'), out);
 console.log('study-kit', kitVersion, '· lanes', laneIds.length, '(open: ' + L.lanes.filter(l => l.active).map(l => l.id).join(', ') + ') · sections', sectionIds.length,
-  '· decks', DECKS.map(d => d.id + ' ' + d.lessons.length + '/' + d.questions.length + '/' + d.cards.length + ' keys ' + d.keyPositions + ' longest ' + d.keyLongest).join(', ') || 'none', '· craft', craft.packets.length, '· runs', sims.runs.length, '· role-plays', sims.roleplays.length, '· risk', risk ? risk.ref.map(r => r.k + ' ' + r.plan.join('') + ' ' + (r.valid ? r.score.toFixed(1) : 'over appetite')).join(' ') : 'none', '· values checked', mc.n, '· bytes', Buffer.byteLength(out));
+  '· decks', DECKS.map(d => d.id + ' ' + d.lessons.length + '/' + d.questions.length + '/' + d.cards.length + ' keys ' + d.keyPositions + ' longest ' + d.keyLongest).join(', ') || 'none', '· craft', craft.packets.length, '· runs', sims.runs.length, '· role-plays', sims.roleplays.length, '· risk', risk ? risk.ref.map(r => r.k + ' ' + r.plan.join('') + ' ' + (r.valid ? r.score.toFixed(1) : 'over appetite')).join(' ') : 'none', '· compliance', compliance.ref.map(r => r.k + ' ' + r.plan.join('') + ' ' + r.score.toFixed(1)).join(' '), '· values checked', mc.n, '· bytes', Buffer.byteLength(out));
