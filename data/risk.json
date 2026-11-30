@@ -1,0 +1,189 @@
+{
+ "company": "Tidewater Freight",
+ "risks": [
+  {
+   "id": "crash",
+   "name": "Serious road accident",
+   "insurable": true,
+   "levels": [
+    {
+     "cost": 0,
+     "p": 0.1,
+     "loss": 3000000
+    },
+    {
+     "cost": 150000,
+     "p": 0.07,
+     "loss": 3000000
+    },
+    {
+     "cost": 260000,
+     "p": 0.05,
+     "loss": 3000000
+    },
+    {
+     "cost": 420000,
+     "p": 0.04,
+     "loss": 3000000
+    }
+   ]
+  },
+  {
+   "id": "ransom",
+   "name": "Ransomware outage",
+   "insurable": true,
+   "levels": [
+    {
+     "cost": 0,
+     "p": 0.08,
+     "loss": 2500000
+    },
+    {
+     "cost": 40000,
+     "p": 0.08,
+     "loss": 900000
+    },
+    {
+     "cost": 110000,
+     "p": 0.08,
+     "loss": 600000
+    },
+    {
+     "cost": 220000,
+     "p": 0.05,
+     "loss": 500000
+    }
+   ]
+  },
+  {
+   "id": "customer",
+   "name": "Largest customer leaves",
+   "insurable": false,
+   "levels": [
+    {
+     "cost": 0,
+     "p": 0.15,
+     "loss": 1200000
+    },
+    {
+     "cost": 35000,
+     "p": 0.09,
+     "loss": 1200000
+    },
+    {
+     "cost": 80000,
+     "p": 0.065,
+     "loss": 1200000
+    },
+    {
+     "cost": 180000,
+     "p": 0.05,
+     "loss": 1200000
+    }
+   ]
+  },
+  {
+   "id": "supplier",
+   "name": "Fuel card supplier fails",
+   "insurable": true,
+   "levels": [
+    {
+     "cost": 0,
+     "p": 0.12,
+     "loss": 800000
+    },
+    {
+     "cost": 45000,
+     "p": 0.12,
+     "loss": 500000
+    },
+    {
+     "cost": 100000,
+     "p": 0.12,
+     "loss": 300000
+    },
+    {
+     "cost": 200000,
+     "p": 0.12,
+     "loss": 200000
+    }
+   ]
+  },
+  {
+   "id": "fine",
+   "name": "Hours-of-service fine",
+   "insurable": false,
+   "levels": [
+    {
+     "cost": 0,
+     "p": 0.06,
+     "loss": 1500000
+    },
+    {
+     "cost": 20000,
+     "p": 0.035,
+     "loss": 1500000
+    },
+    {
+     "cost": 50000,
+     "p": 0.02,
+     "loss": 1500000
+    },
+    {
+     "cost": 110000,
+     "p": 0.01,
+     "loss": 1500000
+    }
+   ]
+  },
+  {
+   "id": "fuel",
+   "name": "Fuel price spike",
+   "insurable": false,
+   "levels": [
+    {
+     "cost": 0,
+     "p": 0.25,
+     "loss": 600000
+    },
+    {
+     "cost": 40000,
+     "p": 0.25,
+     "loss": 300000
+    },
+    {
+     "cost": 90000,
+     "p": 0.25,
+     "loss": 200000
+    },
+    {
+     "cost": 180000,
+     "p": 0.25,
+     "loss": 150000
+    }
+   ]
+  }
+ ],
+ "insurance": {
+  "retentions": [
+   250000,
+   500000,
+   1000000
+  ],
+  "limits": [
+   2000000,
+   3000000,
+   5000000
+  ],
+  "loading": 1.35,
+  "fees": [
+   10000,
+   15000,
+   25000
+  ]
+ },
+ "appetite": {
+  "tail": 0.05,
+  "cap": 1500000
+ }
+}

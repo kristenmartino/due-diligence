@@ -21,34 +21,84 @@ __KIT_CSS__
 .secrow:last-child { border-bottom: 0; }
 .secrow .top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
 .secrow b { font-size: 16px; overflow-wrap: anywhere; }
-.secrow .k { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
 .soon { font-family: var(--f-mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+.k { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.soon { font-family: var(--f-mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+.items { display: grid; gap: 8px; margin-top: 6px; }
+.itemrow { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--board); color: var(--ink); text-decoration: none; min-height: 44px; }
+.itemrow:hover { border-color: var(--marker); }
+.itemrow .top { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; justify-content: space-between; }
+.itemrow b { font-size: 15.5px; overflow-wrap: anywhere; }
+.prose p { font-size: 16px; line-height: 1.55; }
+.stem { font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.src { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.lvchip { font-family: var(--f-mono); font-size: 11.5px; padding: 2px 7px; border-radius: 999px; background: var(--sunk); color: var(--muted); }
+.stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.stat > div { background: var(--board); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; min-width: 0; }
+.stat .v { font-family: var(--f-display); font-weight: 780; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat .l { color: var(--muted); font-size: 13px; }
+.flash { min-height: 150px; display: grid; gap: 10px; align-content: center; text-align: center; }
+.flash .front { font-family: var(--f-display); font-weight: 780; font-size: 22px; overflow-wrap: anywhere; }
+.flash .back { font-size: 16.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table.t { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.t th, table.t td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
 .foot { color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
+/* Capacity and comp plans */
+.qrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.qrow:last-child { border-bottom: 0; }
+.step { display: flex; align-items: center; gap: 6px; }
+.step .btn { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.step .n { min-width: 2ch; text-align: center; font-family: var(--f-display); font-weight: 760; font-size: 20px; font-variant-numeric: tabular-nums; }
+.choices { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.choices .tog { min-height: 44px; white-space: normal; text-align: center; }
+.chk { white-space: nowrap; }
+/* Risk sim (DGN-1) */
+.risk { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
+.risk .hd { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
+.risk .hd b { font-size: 16px; overflow-wrap: anywhere; }
+.risk .amt { font-family: var(--f-display); font-weight: 760; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lvls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.lvls .tog { min-height: 44px; white-space: normal; text-align: left; display: grid; gap: 2px; padding: 6px 10px; }
+.lvls .tog small { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.meter { height: 10px; border-radius: 999px; background: var(--sunk); overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--marker); }
+.meter.over > span { background: var(--warn); }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>const BANK = __BANK__;</script>
 <script>__STUDY_KIT__</script>
+<script>__RK_ENGINE__</script>
 <script>
 (function () {
   'use strict';
-  const K = window.StudyKit, app = document.getElementById('app');
+  const K = window.StudyKit, RE = window.RK, app = document.getElementById('app');
   const APP = 'due-diligence';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
   const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const LANES = BANK.lanes, SECTIONS = BANK.sections, PLANNED = BANK.planned;
+  const LANES = BANK.lanes, SECTIONS = BANK.sections, PLANNED = BANK.planned, DECKS = BANK.decks, RKB = BANK.risk, RKD = RKB.data;
   const laneById = id => LANES.find(l => l.id === id);
+  const deckById = id => DECKS.find(d => d.id === id);
+  const QS = {}, LESSONS = {}, CARDS = {};
+  DECKS.forEach(d => { d.questions.forEach(q => { QS[q.id] = Object.assign({ deck: d.id }, q); }); d.lessons.forEach(l => { LESSONS[l.id] = Object.assign({ deck: d.id }, l); }); d.cards.forEach(c => { CARDS[c.id] = Object.assign({ deck: d.id }, c); }); });
+  const usd = d => '$' + Math.round(d).toLocaleString('en-US');
   let SCREEN = 'home', VIEW = {}, SAMPLE = null;
 
-  // ---- preferences (last lane, level filter): one small document, data/users/<uid>/prefs, saved with study-kit's store
+  // ---- stores (study-kit's save helper): prefs, deck progress, the risk sim. One document each under data/users/<uid>/.
+  const status = () => { for (const [id, st] of [['prefs-saved', prefs], ['deck-saved', decks], ['rk-saved', rk]]) { const el = document.getElementById(id); if (el && st) el.textContent = st.statusText(); } };
   const keep = ok => x => { const o = {}; if (!x || typeof x !== 'object') return o; for (const k in x) if (ok(k) && x[k] && typeof x[k] === 'object' && typeof x[k].ts === 'number') o[k] = JSON.parse(JSON.stringify(x[k])); return o; };
-  const prefs = K.save.createStore({
-    localKey: APP + ':prefs:v1', doc: 'prefs', field: 'prefs', normalize: keep(k => k === 'lane' || k === 'levels'),
-    onRemote() { if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); },
-    onStatus() { const el = document.getElementById('prefs-saved'); if (el) el.textContent = prefs.statusText(); }
-  });
-  prefs.loadLocal();
+  const prefs = K.save.createStore({ localKey: APP + ':prefs:v1', doc: 'prefs', field: 'prefs', normalize: keep(k => k === 'lane' || k === 'levels'),
+    onRemote() { if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
+  const decks = K.save.createStore({ localKey: APP + ':decks:v1', doc: 'decks', field: 'decks', normalize: keep(k => !!(QS[k] || CARDS[k])),
+    onRemote() { if (['deck', 'lesson', 'lane', 'cards'].indexOf(SCREEN) !== -1) host.keepScroll(); }, onStatus: () => status() });
+  // The risk sim: the plan being built ('draft': seven digits), the last submitted plan and the best score.
+  const rk = K.save.createStore({ localKey: APP + ':rk:v1', doc: 'rk', field: 'rk', normalize: keep(k => /^(draft|last|best)$/.test(k)),
+    onRemote() { if (SCREEN === 'rk' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
+  prefs.loadLocal(); decks.loadLocal(); rk.loadLocal();
 
   // ---- theme (this device only)
   const THEME_KEY = APP + ':theme';
@@ -82,7 +132,7 @@ __KIT_CSS__
     },
     copy(text, msg) { try { navigator.clipboard.writeText(text).then(() => host.toast(msg), () => host.toast(text)); } catch (e) { host.toast(text); } },
     linkBase: '',
-    lessonTitle: () => null,
+    lessonTitle: id => (LESSONS[id] || {}).title || null,
     fmtDate: ts => { try { return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; } },
     icon: { ok: '✓', bad: '✗' }
   };
@@ -93,14 +143,26 @@ __KIT_CSS__
     roleplay: { learner: 'risk leader', rules: ['guarded', 'noCoaching', 'noUnpromptedOffer'], scoring: ['outcomeAgreesWithScore', 'verifiedQuotes'] } });
 
   // ---- level filter: Director / VP / C-level, one saved preference ('levels'). Items with no tags always show.
+  const draftChip = x => x && x.status === 'Draft' ? '<span class="cchip draft">Draft</span>' : '';
   const LEVELS = BANK.levels, ALL = LEVELS.map(l => l.id);
   function levels() { const p = prefs.get('levels'); const v = p && Array.isArray(p.v) ? p.v.filter(x => ALL.indexOf(x) !== -1) : []; return v.length ? v : ALL.slice(); }
+  const showFor = x => { if (!x || !x.levels) return true; const on = levels(); return x.levels.some(v => on.indexOf(v) !== -1); };
+  const vis = arr => arr.filter(showFor);
+  const levelName = id => (LEVELS.find(l => l.id === id) || {}).name || id;
+  const lvChips = ids => ids ? ids.map(id => '<span class="lvchip">' + esc(levelName(id)) + '</span>').join('') : '';
+  const hiddenNote = n => n ? '<p class="note">' + n + ' more hidden by the level filter.</p>' : '';
   function levelFilter() {
     const on = levels();
     return '<section aria-labelledby="lv-h"><div class="section-h"><h2 id="lv-h">Level</h2><span class="hint">Shows items tagged for the levels you pick</span></div>' +
       '<div class="toggles" role="group" aria-label="Level filter">' + LEVELS.map(l => '<button class="tog" data-act="level" data-id="' + l.id + '" aria-pressed="' + (on.indexOf(l.id) !== -1) + '" title="' + esc(l.scope) + '">' + esc(l.name) + '</button>').join('') + '</div>' +
       '<p class="note" style="margin-top:8px">' + LEVELS.filter(l => on.indexOf(l.id) !== -1).map(l => '<b>' + esc(l.name) + '</b>: ' + esc(l.scope).toLowerCase()).join('. ') + '.</p></section>';
   }
+
+  const itemRow = (href, title, meta, st, lv) => '<a class="itemrow" href="' + esc(href) + '"><span class="top"><b>' + esc(title) + '</b>' + draftChip({ status: st }) + '</span>' + (meta ? '<span class="k">' + esc(meta) + '</span>' : '') + (lv ? '<span class="row">' + lvChips(lv) + '</span>' : '') + '</a>';
+  // Deck progress: a question counts as right if its last answer was right. Counts follow the level filter.
+  const qRec = id => decks.get(id);
+  const deckStats = d => { const qs = vis(d.questions), cs = vis(d.cards), seen = qs.filter(q => qRec(q.id)), right = seen.filter(q => qRec(q.id).last === 1); const got = cs.filter(c => (decks.get(c.id) || {}).mark === 'got').length; return { n: qs.length, seen: seen.length, right: right.length, cards: cs.length, got }; };
+  const lessonStats = (d, l) => { const qs = vis(d.questions).filter(q => q.lesson === l.id); return { n: qs.length, right: qs.filter(q => (qRec(q.id) || {}).last === 1).length }; };
 
   function renderHome() {
     const last = prefs.get('lane');
@@ -113,6 +175,16 @@ __KIT_CSS__
         '<span class="st">' + (l.active ? (last && last.v === l.id ? 'Open · last visited' : 'Open') : 'Later') + '</span></button>').join('') +
       '</div></section>' + foot() + '</main>';
   }
+  // Craft packets and role-plays listed in a lane section (Phase 4 will use it), as in Run Rate and Throughput.
+  const inSec = (arr, lane, sec) => arr.filter(x => x.lane === lane && x.section === sec);
+  const EXTRA = [
+    [BANK.craft, p => '#packet-' + p.id.toLowerCase(), p => 'Craft packet · ' + p.stages.length + ' stages · you are the ' + p.role],
+    [BANK.roleplays, r => '#rp-' + r.id.toLowerCase(), r => 'Role-play · Claude plays ' + r.role]
+  ];
+  function extraItems(lane, sec) {
+    for (const [arr, href, meta] of EXTRA) { const all = inSec(arr, lane, sec); if (all.length) { const on = vis(all); return on.map(x => itemRow(href(x), x.title, meta(x), x.status, x.levels)).join('') + hiddenNote(all.length - on.length); } }
+    return null;
+  }
   function renderLane() {
     const l = laneById(VIEW.id);
     if (!l || !l.active) return host.go('home', {});
@@ -120,31 +192,182 @@ __KIT_CSS__
     app.innerHTML = host.header(l.short, 'home', '', 'Back to lanes', '') +
       '<main class="wrap"><section class="card" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:19px">' + esc(l.name) + '</h2><p class="note">' + esc(l.blurb) + '</p>' +
       (BANK.exam[l.id] ? '<p class="note"><b>The exam:</b> ' + esc(BANK.exam[l.id]) + '</p>' : '') + '</section>' + (l.leveled ? levelFilter() : '') +
-      (secs.length ? '<section aria-labelledby="sc-h"><div class="section-h"><h2 id="sc-h">Sections</h2></div><div class="card" style="padding-block:4px">' +
-        secs.map(s => '<div class="secrow" id="' + esc(l.id + '-' + s.id) + '"><div class="top"><b>' + esc(s.title) + '</b></div><span class="k">' + esc(s.kind) + '</span></div>').join('') + '</div></section>' : '') +
+      (secs.length ? '<section aria-labelledby="sc-h"><div class="section-h"><h2 id="sc-h">Sections</h2><span class="hint">Draft items are not yet reviewed</span></div><div class="card" style="padding-block:4px">' +
+        secs.map(s => { const d = s.kind === 'Deck' && deckById(s.deck), st = d && deckStats(d), sim = s.kind === 'Simulation' && SIMS[s.route], simOn = sim && showFor(sim.B);
+          return '<div class="secrow" id="' + esc(l.id + '-' + s.id) + '"><div class="top"><b>' + esc(s.title) + '</b><span class="k">' + esc(s.kind) + '</span></div><div class="items">' +
+            (d ? itemRow('#deck-' + d.id, d.title + ' deck', vis(d.lessons).length + ' lessons at your levels · ' + st.right + ' of ' + st.n + ' right', 'Draft')
+              : simOn ? itemRow(s.route, sim.B.title, sim.meta(), sim.B.status, sim.B.levels)
+              : (extraItems(l.id, s.id) || hiddenNote(1))) + '</div></div>'; }).join('') + '</div></section>' : '') +
       (plan.length ? '<section aria-labelledby="pl-h"><div class="section-h"><h2 id="pl-h">Planned</h2><span class="hint">Not built yet</span></div><div class="card" style="padding-block:4px">' +
         plan.map(p => '<div class="secrow planrow"><div class="top"><b>' + esc(p.title) + '</b><span class="soon">Phase ' + p.phase + '</span></div><span class="k">' + esc(p.kind) + '</span></div>').join('') + '</div></section>' : '') +
       foot() + '</main>';
   }
+
+  // ---- decks
+  function renderDeck() {
+    const d = deckById(VIEW.id); if (!d) return host.go('home', {});
+    const st = deckStats(d), ls = vis(d.lessons);
+    app.innerHTML = host.header(d.title, 'lane', d.lane, 'Back to the ' + d.laneShort + ' lane', 'Draft') +
+      '<main class="wrap"><section class="card" style="display:grid;gap:10px"><div class="row"><span class="cchip draft">Draft</span><span class="lvchip">' + esc(d.laneShort) + '</span></div>' +
+      '<div class="stat"><div><span class="v">' + st.right + '/' + st.n + '</span><span class="l">questions right (last try)</span></div><div><span class="v">' + st.got + '/' + st.cards + '</span><span class="l">cards marked Got it</span></div></div>' +
+      '<div class="row"><button class="btn btn-primary" data-act="practice" data-id="' + d.id + '">Practice 10</button><a class="btn" href="#cards-' + d.id + '">Recall cards</a></div>' +
+      '<p class="note" id="deck-saved">' + esc(decks.statusText()) + '</p></section>' + levelFilter() +
+      '<section aria-labelledby="ls-h"><div class="section-h"><h2 id="ls-h">Lessons</h2><span class="hint">Tagged by level</span></div><div class="items">' +
+      ls.map(l => { const s = lessonStats(d, l); return itemRow('#lesson-' + l.id, l.title, s.n + ' questions · ' + s.right + ' right', l.status, l.levels); }).join('') + hiddenNote(d.lessons.length - ls.length) + '</div></section>' + foot() + '</main>';
+  }
+  function saveAnswer(id, right) { const r = qRec(id) || { n: 0, right: 0 }; decks.put(id, { ts: Date.now(), n: (r.n || 0) + 1, right: (r.right || 0) + (right ? 1 : 0), last: right ? 1 : 0 }); }
+  const PICKS = {};   // lesson answers shown on this visit
+  function questionCard(q, pick, act) {
+    const done = pick !== undefined;
+    return '<section class="card" style="display:grid;gap:10px" id="q-' + esc(q.id.toLowerCase()) + '"><div class="row"><span class="qid">' + esc(q.id) + '</span>' + draftChip(q) + '<span class="lvchip">' + esc(q.level) + '</span>' + lvChips(q.levels) + '</div><p class="stem">' + esc(q.stem) + '</p><div class="opts" role="group" aria-label="Options">' +
+      q.options.map((o, j) => { const cls = !done ? '' : j === q.answer ? ' is-correct' : j === pick ? ' is-wrong' : '';
+        return '<button class="opt' + cls + '" data-act="' + act + '" data-id="' + esc(q.id) + '" data-j="' + j + '"' + (done ? ' disabled' : '') + '><span class="key" aria-hidden="true">' + 'ABCD'[j] + '</span><span>' + esc(o) +
+          (done && j === q.answer ? '<span class="tag">Answer</span>' : done && j === pick ? '<span class="tag">Your pick</span>' : '') + '</span></button>'; }).join('') + '</div>' +
+      (done ? '<p class="verdict ' + (pick === q.answer ? 'ok' : 'bad') + '">' + (pick === q.answer ? 'Right' : 'Not quite') + '</p><p>' + esc(q.why) + '</p>' + (pick !== q.answer ? '<p class="note">' + esc(q.whyNot[pick]) + '</p>' : '') : '') + '</section>';
+  }
+  function renderLesson() {
+    const l = LESSONS[VIEW.id]; if (!l) return host.go('home', {});
+    const d = deckById(l.deck), i = d.lessons.findIndex(x => x.id === l.id), next = d.lessons[i + 1];
+    const qs = vis(d.questions).filter(q => q.lesson === l.id), qAll = d.questions.filter(q => q.lesson === l.id);
+    app.innerHTML = host.header(d.title, 'deck', d.id, 'Back to the ' + d.title + ' deck', (i + 1) + ' of ' + d.lessons.length) +
+      '<main class="wrap"><article class="card prose" style="display:grid;gap:12px"><div class="row">' + draftChip(l) + lvChips(l.levels) + '</div><h2 class="ttl" style="font-size:20px">' + esc(l.title) + '</h2>' +
+      l.body.map(p => '<p>' + esc(p) + '</p>').join('') +
+      (l.links.length ? '<h3 class="k">Linked from the other apps</h3><ul class="src">' + l.links.map(x => '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>').join('') + '</ul>' : '') +
+      '<h3 class="k">Sources</h3><ul class="src">' + l.sources.map(s => '<li><a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a> <span class="lvchip">' + esc(s[2]) + '</span></li>').join('') + '</ul></article>' +
+      '<section aria-labelledby="lq-h" style="display:grid;gap:12px"><div class="section-h"><h2 id="lq-h">Check yourself</h2><span class="hint">' + qs.length + ' questions</span></div>' + qs.map(q => questionCard(q, PICKS[q.id], 'pick')).join('') + hiddenNote(qAll.length - qs.length) + '</section>' +
+      '<div class="row">' + (next ? '<a class="btn btn-primary" href="#lesson-' + esc(next.id) + '">Next: ' + esc(next.title) + '</a>' : '<button class="btn btn-primary" data-act="practice" data-id="' + d.id + '">Practice 10 from the deck</button>') + '<a class="btn" href="#deck-' + esc(d.id) + '">Back to the deck</a></div>' + foot() + '</main>';
+  }
+  // Practice: ten questions, unseen first, then last-wrong, then the rest; shuffled within each group.
+  function practiceSet(d) {
+    const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const g = k => vis(d.questions).filter(q => { const r = qRec(q.id); return k === 0 ? !r : k === 1 ? r && r.last === 0 : r && r.last === 1; });
+    return [].concat(sh(g(0)), sh(g(1)), sh(g(2))).slice(0, 10).map(q => q.id);
+  }
+  function renderPractice() {
+    const d = deckById(VIEW.deck); if (!d || !VIEW.ids) return host.go('deck', { id: (d || DECKS[0]).id });
+    const ids = VIEW.ids, i = VIEW.i || 0, picks = VIEW.picks || {};
+    if (i >= ids.length) {
+      const right = ids.filter(id => picks[id] === QS[id].answer).length;
+      app.innerHTML = host.header('Practice', 'deck', d.id, 'Back to the deck', 'Done') + '<main class="wrap"><section class="card" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:20px">' + right + ' of ' + ids.length + ' right</h2>' +
+        '<ul class="src">' + ids.map(id => '<li><a href="#lesson-' + esc(QS[id].lesson) + '">' + esc(id) + '</a> ' + (picks[id] === QS[id].answer ? '✓' : '✗ review ' + esc(LESSONS[QS[id].lesson].title)) + '</li>').join('') + '</ul>' +
+        '<div class="row"><button class="btn btn-primary" data-act="practice" data-id="' + d.id + '">Practice 10 more</button><a class="btn" href="#deck-' + d.id + '">Back to the deck</a></div></section>' + foot() + '</main>';
+      return;
+    }
+    const q = QS[ids[i]], pick = picks[q.id];
+    app.innerHTML = host.header('Practice · ' + d.title, 'deck', d.id, 'Back to the deck', (i + 1) + '/' + ids.length) + '<main class="wrap" style="display:grid;gap:12px">' + questionCard(q, pick, 'ppick') +
+      (pick !== undefined ? '<div class="row"><button class="btn btn-primary" data-act="pnext">' + (i + 1 < ids.length ? 'Next question' : 'See the result') + '</button><a class="btn btn-quiet" href="#lesson-' + esc(q.lesson) + '">Open the lesson</a></div>' : '') + foot() + '</main>';
+  }
+  const cardList = () => { const d = deckById(VIEW.id); return d ? vis(d.cards).filter(c => !VIEW.again || (decks.get(c.id) || {}).mark === 'again') : []; };
+  function renderCards() {
+    const d = deckById(VIEW.id); if (!d) return host.go('home', {});
+    const list = cardList(), i = Math.min(VIEW.i || 0, Math.max(0, list.length - 1)), c = list[i], st = deckStats(d);
+    app.innerHTML = host.header('Recall cards · ' + d.title, 'deck', d.id, 'Back to the deck', list.length ? (i + 1) + '/' + list.length : '0') +
+      '<main class="wrap" style="display:grid;gap:12px"><div class="row"><span class="cchip draft">Draft</span><span class="k">' + st.got + ' of ' + st.cards + ' marked Got it</span>' +
+      '<button class="tog" data-act="cards-only" aria-pressed="' + !!VIEW.again + '">Only cards marked Again</button></div>' +
+      (c ? '<section class="card flash" aria-live="polite"><span class="qid">' + esc(c.id) + '</span><div class="front">' + esc(c.front) + '</div>' + (VIEW.flip ? '<div class="back">' + esc(c.back) + '</div>' : '') + '</section>' +
+        (VIEW.flip ? '<div class="row"><button class="btn" data-act="card-mark" data-id="again">Again</button><button class="btn btn-primary" data-act="card-mark" data-id="got">Got it</button></div>'
+          : '<div class="row"><button class="btn btn-primary" data-act="card-flip">Show the answer</button><button class="btn btn-quiet" data-act="card-skip">Skip</button></div>')
+        : '<p class="note">No cards marked Again.</p>') +
+      '<p class="note" id="deck-saved">' + esc(decks.statusText()) + '</p>' + foot() + '</main>';
+  }
+
+  // ---- Shared bits for the sims (from Run Rate)
+  const simBack = route => { const p = prefs.get('lane'), has = id => (SECTIONS[id] || []).some(s => s.route === route); if (p && laneById(p.v) && has(p.v)) return p.v; const l = LANES.find(x => x.active && has(x.id)); return l ? l.id : LANES[0].id; };
+  const statRow = (id, rows) => '<div class="stat" id="' + id + '">' + rows.map(x => '<div><span class="v">' + esc(x[1]) + '</span><span class="l">' + esc(x[0]) + '</span></div>').join('') + '</div>';
+  const readNext = B => (B.links.length || B.outside.length ? '<h3 class="k">Read next</h3><ul>' + B.links.map(l => LESSONS[l[0]] ? '<li><a href="#lesson-' + esc(l[0]) + '">' + esc(l[1]) + '</a></li>' : '').join('') + B.outside.map(x => '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>').join('') + '</ul>' : '') +
+    (B.sources.length ? '<h3 class="k">Sources</h3><ul class="src">' + B.sources.map(x => '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a> <span class="lvchip">' + esc(x[2]) + '</span></li>').join('') + '</ul>' : '');
+  const briefCard = B => '<section class="card prose" style="display:grid;gap:10px"><div class="row">' + draftChip(B) + '<span class="lvchip">Simulation</span>' + lvChips(B.levels) + '</div>' + B.briefing.map(p => '<p>' + esc(p) + '</p>').join('') + '</section>';
+
+  // ---- Risk mitigation and insurance (DGN-1, app-side engine math/risk.js; Phase 1, approved Nov 29)
+  // A plan is seven digits: a mitigation level 0-3 per risk, then an insurance program 0-8 (retention × 3 + limit).
+  const RK_RV = 1, rkCur = v => v && v.rv === RK_RV ? v : undefined, LV = ['None', 'Light', 'Standard', 'Strong'], RI = RKD.insurance;
+  const okPlan = p => Array.isArray(p) && p.length === 7 && p.slice(0, 6).every(x => x >= 0 && x <= 3 && x === Math.floor(x)) && p[6] >= 0 && p[6] <= 8 && p[6] === Math.floor(p[6]);
+  const rkDraft = () => { const d = rkCur(rk.get('draft')); return d && okPlan(d.plan) ? d.plan.slice() : [0, 0, 0, 0, 0, 0, 0]; };
+  const rkSave = plan => rk.put('draft', { ts: Date.now(), rv: RK_RV, plan });
+  const pct = x => Math.round(x * 100) + '%';
+  const rkMeta = () => { const b = rkCur(rk.get('best')); return RKD.risks.length + ' risks · 9 insurance programs · appetite ' + usd(RKD.appetite.cap) + (b ? ' · best ' + b.score.toFixed(1) : ''); };
+  function renderRk() {
+    const last = rkCur(rk.get('last'));
+    if (VIEW.debrief && last && okPlan(last.plan)) return renderRkDebrief(last);
+    const p = rkDraft(), r = RE.play(RKD, p), over = !r.valid, cap = RKD.appetite.cap;
+    app.innerHTML = host.header(RKB.title, 'lane', simBack('#run-dgn-1'), 'Back to the lane', 'Draft') + '<main class="wrap" style="display:grid;gap:12px">' + briefCard(RKB) +
+      '<section class="card" style="display:grid;gap:10px" aria-live="polite"><h2 class="ttl" style="font-size:18px">Your plan</h2>' +
+      statRow('rk-live', [['Mitigation a year', usd(r.mitigation)], ['Premium a year', usd(r.premium)], ['1-in-20 loss kept', usd(r.tail)], ['Appetite', usd(cap)]]) +
+      '<div class="meter' + (over ? ' over' : '') + '" role="meter" aria-label="1-in-20 loss kept against the appetite" aria-valuemin="0" aria-valuemax="' + cap + '" aria-valuenow="' + r.tail + '"><span style="width:' + Math.min(100, 100 * r.tail / cap).toFixed(1) + '%"></span></div>' +
+      '<p class="note" id="rk-appetite">' + (over ? 'Over the appetite by ' + usd(r.tail - cap) + '. A plan over the appetite gets no score.' : 'Inside the appetite with ' + usd(cap - r.tail) + ' to spare.') + '</p></section>' +
+      '<section aria-labelledby="rkr-h" style="display:grid;gap:10px"><div class="section-h"><h2 id="rkr-h">Risks</h2><span class="hint">Mitigation level</span></div>' +
+      RKD.risks.map((x, i) => { const L = x.levels[p[i]];
+        return '<div class="risk" id="risk-' + esc(x.id) + '"><div class="hd"><b>' + esc(x.name) + '</b><span class="amt">' + pct(L.p) + ' a year · ' + usd(L.loss) + '</span></div><span class="k">' + (x.insurable ? 'Insurable' : 'Not insurable') + '</span>' +
+          '<div class="lvls" role="group" aria-label="Mitigation for ' + esc(x.name) + '">' + x.levels.map((l, j) => '<button class="tog" data-act="rk-level" data-id="' + esc(x.id) + '" data-v="' + j + '" aria-pressed="' + (p[i] === j) + '"><span>' + LV[j] + '</span><small>' + (j ? usd(l.cost) + ' a year · ' : 'No cost · ') + pct(l.p) + ' · ' + usd(l.loss) + '</small></button>').join('') + '</div></div>'; }).join('') + '</section>' +
+      '<section aria-labelledby="rki-h" class="card" style="display:grid;gap:10px"><div class="section-h"><h2 id="rki-h">Insurance</h2><span class="hint">Insurable risks only</span></div>' +
+      '<h3 class="k">Retention</h3><div class="choices" role="group" aria-label="Retention">' + RI.retentions.map((v, j) => '<button class="tog" data-act="rk-ret" data-v="' + j + '" aria-pressed="' + (Math.floor(p[6] / 3) === j) + '">' + usd(v) + '</button>').join('') + '</div>' +
+      '<h3 class="k">Limit</h3><div class="choices" role="group" aria-label="Limit">' + RI.limits.map((v, j) => '<button class="tog" data-act="rk-lim" data-v="' + j + '" aria-pressed="' + (p[6] % 3 === j) + '">' + usd(v) + '</button>').join('') + '</div></section>' +
+      '<section class="card" style="display:grid;gap:8px"><div class="row"><button class="btn btn-primary" data-act="rk-submit"' + (over ? ' disabled aria-disabled="true"' : '') + '>Submit this plan</button>' + (last ? '<button class="btn" data-act="rk-debrief">Last plan\'s debrief</button>' : '') + '<button class="btn btn-quiet" data-act="rk-reset">Start over</button></div>' +
+      '<p class="note" id="rk-saved">' + esc(rk.statusText()) + '</p></section>' + foot() + '</main>';
+  }
+  const RK_NAMES = { best: 'Best plan', cheap: 'Cheapest plan (insures too little)', lowRet: 'Best with the lowest retention', maxMit: 'Strong mitigation on everything' };
+  function renderRkDebrief(last) {
+    const plan = last.plan, r = RE.play(RKD, plan), sc = RE.score(r, RKB.t0, RKB.tb), best = rkCur(rk.get('best')), B = RE.play(RKD, RKB.ref[0].plan);
+    const rows = [['You', r, sc, true]].concat(RKB.ref.map(x => [RK_NAMES[x.k], x, x.score, x.valid])).sort((a, b) => (b[3] ? b[2] : -1e9) - (a[3] ? a[2] : -1e9));
+    app.innerHTML = host.header('Debrief · ' + RKB.title, 'lane', simBack('#run-dgn-1'), 'Back to the lane', sc.toFixed(1)) + '<main class="wrap" style="display:grid;gap:12px">' +
+      '<section class="card" style="display:grid;gap:10px"><div class="row">' + draftChip(RKB) + '</div>' + statRow('rk-score', [['Your score', sc.toFixed(1)], ['Total cost a year', usd(r.total)], ['Expected losses kept', usd(r.eRet)], ['Your best so far', best ? best.score.toFixed(1) : '—']]) +
+      '<p class="note" id="rk-verdict">' + (sc >= 100 - 1e-9 ? 'You found the best plan.' : 'The best plan costs ' + usd(r.total - RKB.tb) + ' less a year. Doing nothing costs ' + usd(RKB.t0) + ' a year and breaks the appetite.') + '</p></section>' +
+      '<section aria-labelledby="rkx-h"><div class="section-h"><h2 id="rkx-h">Risk by risk</h2><span class="hint">You against the best plan</span></div><div class="card scroll" style="padding:4px 8px"><table class="t" id="rk-risks"><thead><tr><th>Risk</th><th>Your level</th><th>Best level</th></tr></thead><tbody>' +
+      RKD.risks.map((x, i) => '<tr><td>' + esc(x.name) + '</td><td>' + LV[plan[i]] + '</td><td>' + LV[B.plan[i]] + '</td></tr>').join('') +
+      '<tr><td>Insurance</td><td>' + usd(r.retention) + ' / ' + usd(r.limit) + '</td><td>' + usd(B.retention) + ' / ' + usd(B.limit) + '</td></tr></tbody></table></div></section>' +
+      '<section class="card scroll" style="padding:4px 8px"><table class="t" id="rk-compare"><thead><tr><th>Plan</th><th>Mitigation</th><th>Premium</th><th>Losses kept</th><th>Total</th><th>1-in-20 kept</th><th>Score</th></tr></thead><tbody>' +
+      rows.map(x => { const q = x[1], kept = q.kept !== undefined ? q.kept : q.eRet; return '<tr' + (x[0] === 'You' ? ' style="font-weight:700"' : '') + '><td>' + esc(x[0]) + '</td><td>' + usd(q.mitigation) + '</td><td>' + usd(q.premium) + '</td><td>' + usd(kept) + '</td><td>' + usd(q.total) + '</td><td>' + usd(q.tail) + '</td><td>' + (x[3] ? x[2].toFixed(1) : 'Over appetite') + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<ul class="src" style="margin:8px 0">' + RKB.ref.map(x => '<li><b>' + esc(RK_NAMES[x.k]) + ':</b> ' + esc(x.text) + '</li>').join('') + '</ul></section>' +
+      '<article class="card prose" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:18px">What the numbers say</h2>' + RKB.lesson.map(t => '<p>' + esc(t) + '</p>').join('') + readNext(RKB) + '</article>' +
+      '<div class="row"><button class="btn btn-primary" data-act="rk-again">Try another plan</button><a class="btn" href="#lane-' + esc(simBack('#run-dgn-1')) + '">Back to the lane</a></div>' + foot() + '</main>';
+  }
+  const SIMS = { '#run-dgn-1': { B: RKB, meta: () => rkMeta() } };
+
   function foot() {
     const t = theme();
     return '<footer class="foot"><div class="row"><span>Theme:</span>' + ['system', 'light', 'dark'].map(x => '<button class="tog" data-act="theme" data-id="' + x + '" aria-pressed="' + (t === x) + '">' + x[0].toUpperCase() + x.slice(1) + '</button>').join('') + '</div>' +
       '<p>Engines: study-kit ' + esc(BANK.kitVersion) + '. Claude grading and role-plays work when this page is open in Claude; everything else works without it.</p></footer>';
   }
 
-  const SCREENS = Object.assign({ home: renderHome, lane: renderLane }, craft.screens, sims.screens);
+  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, rk: renderRk }, craft.screens, sims.screens);
   const ACT = Object.assign({
     home() { history.replaceState(null, '', location.pathname + location.search); host.go('home', {}); },
     lane(t) { const l = laneById(t.dataset.id); if (!l || !l.active) return; prefs.put('lane', { ts: Date.now(), v: l.id }); history.replaceState(null, '', '#lane-' + l.id); host.go('lane', { id: l.id }); },
     level(t) { const id = t.dataset.id, on = levels(), i = on.indexOf(id); if (i === -1) on.push(id); else if (on.length > 1) on.splice(i, 1); else return host.toast('Keep at least one level on.'); prefs.put('levels', { ts: Date.now(), v: ALL.filter(x => on.indexOf(x) !== -1) }); host.keepScroll(); },
-    theme(t) { try { localStorage.setItem(THEME_KEY, t.dataset.id); } catch (e) { /* storage unavailable */ } applyTheme(t.dataset.id); host.keepScroll(); }
+    theme(t) { try { localStorage.setItem(THEME_KEY, t.dataset.id); } catch (e) { /* storage unavailable */ } applyTheme(t.dataset.id); host.keepScroll(); },
+    deck(t) { history.replaceState(null, '', '#deck-' + t.dataset.id); host.go('deck', { id: t.dataset.id }); },
+    pick(t) { const q = QS[t.dataset.id]; if (!q || PICKS[q.id] !== undefined) return; const j = +t.dataset.j; PICKS[q.id] = j; saveAnswer(q.id, j === q.answer); host.keepScroll(); },
+    practice(t) { const d = deckById(t.dataset.id); history.replaceState(null, '', '#practice-' + d.id); host.go('practice', { deck: d.id, ids: practiceSet(d), i: 0, picks: {} }); },
+    ppick(t) { const q = QS[t.dataset.id]; if (!q || VIEW.picks[q.id] !== undefined) return; const j = +t.dataset.j; VIEW.picks[q.id] = j; saveAnswer(q.id, j === q.answer); host.keepScroll(); },
+    pnext() { VIEW.i = (VIEW.i || 0) + 1; host.render(); window.scrollTo(0, 0); },
+    'card-flip'() { VIEW.flip = true; host.keepScroll(); },
+    'card-skip'() { VIEW.flip = false; VIEW.i = ((VIEW.i || 0) + 1) % Math.max(1, cardList().length); host.keepScroll(); },
+    'card-mark'(t) { const list = cardList(), c = list[Math.min(VIEW.i || 0, list.length - 1)]; if (!c) return;
+      decks.put(c.id, { ts: Date.now(), mark: t.dataset.id }); VIEW.flip = false;
+      if (!(VIEW.again && t.dataset.id === 'got')) VIEW.i = (VIEW.i || 0) + 1;   // in "Again only", a card marked Got it leaves the list
+      if (VIEW.i >= cardList().length) VIEW.i = 0; host.keepScroll(); },
+    'cards-only'() { VIEW.again = !VIEW.again; VIEW.i = 0; VIEW.flip = false; host.keepScroll(); },
+    'rk-level'(t) { const p = rkDraft(), i = RKD.risks.findIndex(x => x.id === t.dataset.id), v = +t.dataset.v; if (i === -1 || !(v >= 0 && v <= 3)) return; p[i] = v; rkSave(p); host.keepScroll(); },
+    'rk-ret'(t) { const p = rkDraft(), v = +t.dataset.v; if (!(v >= 0 && v <= 2)) return; p[6] = v * 3 + p[6] % 3; rkSave(p); host.keepScroll(); },
+    'rk-lim'(t) { const p = rkDraft(), v = +t.dataset.v; if (!(v >= 0 && v <= 2)) return; p[6] = Math.floor(p[6] / 3) * 3 + v; rkSave(p); host.keepScroll(); },
+    'rk-submit'() { const p = rkDraft(), r = RE.play(RKD, p); if (!r.valid) return host.toast('Over the appetite. Change the plan first.');
+      const sc = RE.score(r, RKB.t0, RKB.tb), b = rkCur(rk.get('best')); rk.put('last', { ts: Date.now(), rv: RK_RV, plan: p });
+      if (!b || sc > b.score) rk.put('best', { ts: Date.now(), rv: RK_RV, score: sc }); host.go('rk', { debrief: true }); },
+    'rk-reset'() { host.confirm('Start over?', 'Every risk goes back to no mitigation and the first insurance program.', 'Start over', () => { rkSave([0, 0, 0, 0, 0, 0, 0]); host.go('rk', {}); }); },
+    'rk-debrief'() { host.go('rk', { debrief: true }); },
+    'rk-again'() { host.go('rk', {}); }
   }, craft.actions, sims.actions);
   function render() { (SCREENS[SCREEN] || renderHome)(); }
 
   // Routes: dash form only (#lane-chief-risk-officer). Craft and Simulations route their own (#craft, #sims).
   function route(h) {
-    const m = /^#lane-([a-z0-9-]+)$/.exec(h || '');
-    if (m) { const l = laneById(m[1]); if (l && l.active) { host.go('lane', { id: l.id }); return true; } host.go('home', {}); return true; }
+    let m;
+    if ((m = /^#lane-([a-z0-9-]+)$/.exec(h || ''))) { const l = laneById(m[1]); if (l && l.active) { host.go('lane', { id: l.id }); return true; } host.go('home', {}); return true; }
+    if ((m = /^#deck-([a-z0-9-]+)$/.exec(h || '')) && deckById(m[1])) { host.go('deck', { id: m[1] }); return true; }
+    if ((m = /^#cards-([a-z0-9-]+)$/.exec(h || '')) && deckById(m[1])) { host.go('cards', { id: m[1], i: 0 }); return true; }
+    if ((m = /^#practice-([a-z0-9-]+)$/.exec(h || '')) && deckById(m[1])) { const d = deckById(m[1]); host.go('practice', { deck: d.id, ids: practiceSet(d), i: 0, picks: {} }); return true; }
+    if ((m = /^#lesson-([a-z][a-z0-9]*-\d+)$/.exec(h || '')) && LESSONS[m[1]]) { host.go('lesson', { id: m[1] }); return true; }
+    if (h === '#run-dgn-1') { host.go('rk', {}); return true; }
     return craft.route(h) || sims.route(h);
   }
   document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (!t || t.disabled) return; const fn = ACT[t.dataset.act]; if (fn) fn(t, e); });
@@ -163,10 +386,10 @@ __KIT_CSS__
     try { const fn = await C.use('sample'); if (typeof fn === 'function') { SAMPLE = fn; if (SCREEN !== 'home' && SCREEN !== 'lane') host.keepScroll(); } } catch (e) { /* not granted */ }
     try {
       const db = await C.use('db'), user = await C.use('user'), uid = user && await user.id();
-      if (db && uid) { prefs.attach(db, uid); craft.attach(db, uid); sims.attach(db, uid); if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }
+      if (db && uid) { prefs.attach(db, uid); decks.attach(db, uid); rk.attach(db, uid); craft.attach(db, uid); sims.attach(db, uid); if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }
     } catch (e) { /* saved on this device only */ }
   })();
-  window.__ns = { craft, sims, prefs, host };
+  window.__dd = { craft, sims, prefs, decks, rk, host };
 })();
 </script>
 </body>
