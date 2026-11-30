@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = (() => { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const { overflow, shell, WIDTHS, SCHEMES } = require('./vendor/study-kit/widths.js');
-const RE = require('./math/risk.js'), CE = require('./math/compliance.js');
+const RE = require('./math/risk.js'), CE = require('./math/compliance.js'), BE = require('./math/breach.js');
 
 const SCRATCH = process.env.SCRATCH || require('os').tmpdir();
 // claude.ai serves the artifact body inside its own document; shell() reproduces that wrapper.
@@ -23,8 +23,9 @@ fs.writeFileSync(file, shell(body));
 const URL = 'file://' + file;
 const BANK = JSON.parse(/const BANK = (.*?);<\/script>/s.exec(html)[1]);
 const CPB = BANK.compliance, CPD = CPB.data, CP_REFS = CE.refs(CPD), CREF = k => CPB.ref.find(x => x.k === k);
+const BRB = BANK.breach, BRD = BRB.data, BR_REFS = BE.refs(BRD), BREF = k => BRB.ref.find(x => x.k === k);
 const RKB = BANK.risk, RKD = RKB.data, RK_REFS = RE.refs(RKD), REF = k => RKB.ref.find(x => x.k === k);
-const OUTLINE = { pol1: [4, 10, 8], inv1: [5, 12, 10], tpd1: [5, 12, 10], abc1: [5, 12, 10], reg1: [4, 10, 8], gcc1: [4, 10, 8], rap1: [6, 15, 12], ecp1: [5, 12, 10], rti1: [5, 12, 10], sst1: [5, 12, 10], orr1: [5, 12, 10], emr1: [4, 10, 8], rcu1: [4, 10, 8], crc1: [4, 10, 8] };
+const OUTLINE = { pfw1: [5, 14, 10], pgv1: [5, 12, 10], pad1: [5, 12, 10], ppd1: [4, 10, 8], psp1: [4, 8, 8], prr1: [5, 12, 10], pch1: [4, 10, 8], pai1: [4, 10, 8], pol1: [4, 10, 8], inv1: [5, 12, 10], tpd1: [5, 12, 10], abc1: [5, 12, 10], reg1: [4, 10, 8], gcc1: [4, 10, 8], rap1: [6, 15, 12], ecp1: [5, 12, 10], rti1: [5, 12, 10], sst1: [5, 12, 10], orr1: [5, 12, 10], emr1: [4, 10, 8], rcu1: [4, 10, 8], crc1: [4, 10, 8] };
 const BARE = t => /\b(CDO|CRO|CPO|CCO)\b/.test(String(t).replace(/\((CDO|CRO|CPO|CCO)\)/g, ''));
 const NO_NATIVE = () => { for (const k of ['alert', 'confirm', 'prompt']) window[k] = () => { throw new Error('native ' + k + ' called'); }; };
 
@@ -73,6 +74,16 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     return (await page.locator('#cp-score .v').first().textContent()).trim();
   };
 
+  // Sets a breach response (four choices) through the page and submits it; returns the debrief score text.
+  const playBr = async (page, plan, opts) => {
+    await go(page, '', '.lanebtn'); await go(page, '#run-dgn-3', '.risk');
+    for (let i = 0; i < 4; i++) await page.locator('[data-act="br-pick"][data-i="' + i + '"][data-v="' + plan[i] + '"]').click();
+    if (opts && opts.reload) { await page.reload(); await page.waitForSelector('.risk');
+      ok((await page.locator('[data-act="br-pick"][aria-pressed="true"]').evaluateAll(b => b.map(x => x.dataset.v))).join('') === plan.join(''), 'breach: a reload keeps the plan'); }
+    await act(page, 'br-submit'); await page.waitForSelector('#br-score');
+    return (await page.locator('#br-score .v').first().textContent()).trim();
+  };
+
   // ---- 1. every screen, every width, both themes (system scheme and the forced opposite theme)
   const lessonIds = [].concat(...BANK.decks.map(d => d.lessons.map(l => l.id)));
   for (const w of WIDTHS) for (const scheme of SCHEMES) {
@@ -81,6 +92,7 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await go(page, '', '.lanebtn'); await fit(page, tag + ' home');
     await go(page, '#lane-chief-risk-officer', '.secrow'); await fit(page, tag + ' Chief Risk Officer lane');
     await go(page, '#lane-chief-compliance-officer', '.secrow'); await fit(page, tag + ' Chief Compliance Officer lane');
+    await go(page, '#lane-chief-privacy-officer', '.secrow'); await fit(page, tag + ' Chief Privacy Officer lane');
     await page.evaluate(() => window.__dd.host.confirm('Abandon this run?', 'Your choices so far are discarded.', 'Abandon', () => {}));
     await page.waitForSelector('.cfm'); await fit(page, tag + ' confirm dialog');
     await page.keyboard.press('Escape');
@@ -95,12 +107,14 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await go(page, '#run-dgn-1', '.risk'); await fit(page, tag + ' risk plan, over the appetite');
     await playCp(page, CREF('best').plan); await fit(page, tag + ' compliance debrief');
     await go(page, '#run-dgn-2', '.risk'); await fit(page, tag + ' compliance plan');
+    await playBr(page, BREF('best').plan); await fit(page, tag + ' breach debrief');
+    await go(page, '#run-dgn-3', '.risk'); await fit(page, tag + ' breach plan');
     await playPlan(page, REF('best').plan); await fit(page, tag + ' risk debrief');
     await go(page, '', '.lanebtn');
     await act(page, 'theme', scheme === 'dark' ? 'light' : 'dark');
     ok(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === (scheme === 'dark' ? 'light' : 'dark'), tag + ' theme switch sets data-theme');
     await fit(page, tag + ' home, forced other theme');
-    for (const h of ['#lane-chief-risk-officer', '#lane-chief-compliance-officer', '#run-dgn-1', '#run-dgn-2'].concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
+    for (const h of ['#lane-chief-risk-officer', '#lane-chief-compliance-officer', '#lane-chief-privacy-officer', '#run-dgn-1', '#run-dgn-2', '#run-dgn-3'].concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
     await go(page, '#run-dgn-1', '[data-act="rk-debrief"]'); await act(page, 'rk-debrief'); await page.waitForSelector('#rk-score'); await fit(page, tag + ' risk debrief, forced other theme');
     await ctx.close();
   }
@@ -112,16 +126,13 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(/Due Diligence/.test(await page.locator('.brand').textContent()), 'brand reads Due Diligence');
     const lanes = await page.locator('.lanebtn').evaluateAll(b => b.map(x => ({ id: x.dataset.id, off: x.disabled, t: x.textContent })));
     ok(lanes.map(l => l.id).join() === 'chief-risk-officer,chief-compliance-officer,chief-privacy-officer', 'lane order ' + lanes.map(l => l.id).join());
-    ok(lanes.filter(l => !l.off).map(l => l.id).join() === 'chief-risk-officer,chief-compliance-officer', 'Phase 1: the Chief Risk Officer and Chief Compliance Officer lanes are open');
-    ok(lanes.filter(l => l.off).length === 1 && lanes.filter(l => l.off).every(l => /Later$/.test(l.t)), 'the Chief Privacy Officer lane shows Later');
+    ok(lanes.every(l => !l.off), 'Phase 4: all three lanes are open');
     const names = ['Chief Risk Officer', 'General Counsel and Chief Compliance Officer', 'Chief Privacy Officer'];
     ok(names.every((n, i) => lanes[i].t.indexOf(n) === 0), 'lane names use full titles');
     const text = await page.locator('main').textContent();
     ok(!/\b(CDO|CRO|CPO|CCO)\b/.test(text.replace(/\((CDO|CRO|CPO|CCO)\)/g, '')), 'no bare colliding acronyms on the home screen');
-    await page.locator('.lanebtn[data-id="chief-privacy-officer"]').click({ force: true }); await page.waitForTimeout(100);
-    ok(await page.locator('.lanebtn').count() === 3, 'a Later lane does not open');
-    await page.goto(URL + '#lane-chief-privacy-officer'); await page.waitForSelector('.lanebtn');
-    ok(await page.locator('.planrow').count() === 0, 'route to a Later lane falls back to the lane picker');
+    await page.goto(URL + '#lane-chief-privacy-officer'); await page.waitForSelector('.secrow');
+    ok(await page.locator('.planrow').count() === 2, 'the privacy lane lists the mock and the packets as planned');
     await page.goto(URL); await page.waitForSelector('.lanebtn');
     await act(page, 'lane', 'chief-risk-officer'); await page.waitForSelector('.secrow');
     ok(/#lane-chief-risk-officer$/.test(page.url()), 'opening the Chief Risk Officer lane sets #lane-chief-risk-officer');
@@ -168,6 +179,9 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-compliance-officer'), 'Chief Compliance Officer sections and ids: ' + (secIds('chief-compliance-officer') || 'none until the decks are switched on'));
     ok(BANK.decks.length === 0 || secIds('chief-compliance-officer') === ['program', 'program-sim', 'policies', 'investigations', 'third-parties', 'anti-bribery', 'regulators', 'c-suite'].map(x => 'chief-compliance-officer-' + x).join(), 'Phase 3: the compliance lane holds the program deck, the sim and the six Phase 3 decks in order');
     ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the compliance lane');
+    await go(page, '#lane-chief-privacy-officer', '.secrow');
+    ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-privacy-officer') && secIds('chief-privacy-officer') === ['framework', 'governance', 'assessing', 'protecting', 'sustaining', 'responding', 'breach-sim', 'chair', 'ai'].map(x => 'chief-privacy-officer-' + x).join(), 'Phase 4a: the privacy lane sections and ids');
+    ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the privacy lane');
     ok(BANK.kitVersion === 'v0.2.3', 'study-kit pinned to v0.2.3');
     ok(BANK.prefix.craft === 'DG' && BANK.prefix.run === 'DGN' && BANK.prefix.rp === 'DGL', 'id prefixes DG, DGN, DGL');
     await page.goto(URL + '#sims'); await page.waitForTimeout(150);
@@ -286,6 +300,39 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(CPB.lesson.every(p => dTxt.indexOf(p) !== -1) && !BARE(dTxt), 'compliance: the debrief shows every lesson paragraph, no bare acronym');
     await act(page, 'cp-again'); await playCp(page, CREF('allDd').plan);
     ok((await page.locator('#cp-score .v').nth(3).textContent()).trim() === '100.0', 'compliance: best so far keeps the higher score');
+    await ctx.close();
+  }
+
+  // ---- 2e. the breach clock (DGN-3): reference plans through the page equal the engine; a late notice scores 0; reload; start over
+  {
+    const { ctx, page } = await newPage();
+    ok(BRB.compared === BR_REFS.valid && BRB.nValid === BR_REFS.valid && BR_REFS.n === 108 && BR_REFS.valid < BR_REFS.n, 'breach: the build compared every allowed plan (' + BR_REFS.valid + ' of 108)');
+    ok(BREF('best').plan.join('') === BR_REFS.best.plan.join('') && BR_REFS.ties === 1, 'breach: the bank\'s best plan is the engine\'s unique best');
+    await go(page, '#run-dgn-3', '.risk');
+    const brief = await page.locator('main').textContent();
+    ok(BRB.briefing.every(p => brief.indexOf(p) !== -1) && !BARE(brief), 'breach: briefing shown, no bare acronym');
+    // internal team and notice when confirmed misses the deadline
+    await page.locator('[data-act="br-pick"][data-i="1"][data-v="0"]').click(); await page.locator('[data-act="br-pick"][data-i="2"][data-v="1"]').click();
+    const late = BE.play(BRD, [0, 0, 1, 0]);
+    ok(!late.valid && (await page.locator('#br-deadline').textContent()).indexOf('hour ' + late.authHour + ', after the 72-hour deadline') !== -1 && await page.locator('.meter.over').count() === 1, 'breach: a late notice is flagged with the engine\'s hour');
+    await act(page, 'br-submit'); await page.waitForSelector('#br-score');
+    ok((await page.locator('#br-score .v').first().textContent()).trim() === '0.0' && /after the 72-hour deadline/.test(await page.locator('#br-verdict').textContent()), 'breach: a late notice scores 0');
+    await act(page, 'br-again'); await page.waitForSelector('.risk');
+    await act(page, 'br-reset'); await page.waitForSelector('.cfm'); await page.locator('[data-cfm="ok"]').click(); await page.waitForSelector('.risk');
+    ok((await page.evaluate(() => (window.__dd.br.get('draft') || {}).plan || [])).join('') === '0000', 'breach: start over resets the plan');
+    for (const k of ['watch', 'internal', 'hold', 'early', 'report', 'best']) {
+      const s = await playBr(page, BREF(k).plan, k === 'hold' ? { reload: true } : null), want = BE.score(BE.play(BRD, BREF(k).plan), BR_REFS.tw, BR_REFS.tb).toFixed(1);
+      ok(s === want && want === BREF(k).score.toFixed(1), 'breach: the ' + k + ' plan scores ' + s + ' through the page (engine ' + want + ')');
+    }
+    ok(/You found the best plan/.test(await page.locator('#br-verdict').textContent()), 'breach: the best plan is recognised');
+    const B = BE.play(BRD, BREF('best').plan);
+    const clock = await page.locator('#br-clock tbody tr').evaluateAll(r => r.map(x => x.children[1].textContent));
+    ok(clock[0] === 'hour ' + B.confirm && clock[1] === 'hour ' + B.authHour && clock[4] === '$' + B.spend.toLocaleString('en-US'), 'breach: the clock table equals the engine');
+    ok((await page.locator('#br-compare tbody tr').count()) === BRB.ref.length + 1, 'breach: the comparison lists every reference plan and yours');
+    const dTxt = await page.locator('main').textContent();
+    ok(BRB.lesson.every(p => dTxt.indexOf(p) !== -1) && !BARE(dTxt), 'breach: the debrief shows every lesson paragraph, no bare acronym');
+    await act(page, 'br-again'); await playBr(page, BREF('report').plan);
+    ok((await page.locator('#br-score .v').nth(3).textContent()).trim() === '100.0', 'breach: best so far keeps the higher score');
     await ctx.close();
   }
 

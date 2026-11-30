@@ -1,0 +1,37 @@
+{
+  "company": "Tidewater Freight",
+  "deadline": 72,
+  "steps": [
+    { "id": "contain", "hour": 0, "title": "Containment", "options": [
+      { "label": "Isolate the affected systems now", "cost": 20000, "factor": 1.0, "delay": 12, "isolate": 0 },
+      { "label": "Image the systems first, then isolate at hour 6", "cost": 35000, "factor": 1.15, "delay": 0, "isolate": 6 },
+      { "label": "Watch the attacker to learn more, isolate at hour 24", "cost": 15000, "factor": 1.6, "delay": -6, "isolate": 24 }
+    ] },
+    { "id": "invest", "hour": 0, "title": "Investigation", "options": [
+      { "label": "Internal security team only", "cost": 0, "confirm": 84, "reach": 1.6 },
+      { "label": "Outside forensics firm, engaged through counsel", "cost": 120000, "confirm": 40, "reach": 1.1 },
+      { "label": "Outside forensics firm on a rush engagement", "cost": 200000, "confirm": 26, "reach": 1.0 }
+    ] },
+    { "id": "auth", "hour": 12, "title": "Notice to the supervisory authority", "options": [
+      { "label": "Notify at hour 24 with what is known, then update in phases", "hour": 24, "cost": 15000 },
+      { "label": "Notify as soon as the facts are confirmed", "hour": "confirm", "cost": 0 },
+      { "label": "Hold the notice until hour 70", "hour": 70, "cost": 80000 }
+    ] },
+    { "id": "indiv", "hour": 24, "title": "Notice to individuals", "options": [
+      { "label": "Notify everyone who might be affected at hour 24", "when": "early" },
+      { "label": "Notify the confirmed group, with credit monitoring if sensitive data is found", "when": "confirm", "monitor": true },
+      { "label": "Notify the confirmed group, without credit monitoring", "when": "confirm" },
+      { "label": "Wait for the full investigation report (day 45), then notify", "when": "report" }
+    ] }
+  ],
+  "earlyHour": 24,
+  "reportHour": 1080,
+  "stateDeadline": 720,
+  "stateFine": 250000,
+  "noticeCost": 4,
+  "overCost": 6,
+  "monitorCost": 10,
+  "scope": [ { "records": 30000, "p": 0.6 }, { "records": 200000, "p": 0.4 } ],
+  "sensitive": { "p": 0.25, "share": 0.25 },
+  "harm": { "base": 8, "sensitive": 120, "monitorF": 0.5, "hours": 150, "cap": 240 }
+}

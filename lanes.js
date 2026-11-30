@@ -15,7 +15,7 @@ module.exports = {
       blurb: 'Enterprise risk management, risk appetite, the risk register and the three lines, key risk indicators, insurance and risk transfer, reporting risk to the board.' },
     { id: 'chief-compliance-officer', name: 'General Counsel and Chief Compliance Officer', short: 'Chief Compliance Officer', active: true, leveled: true, color: '--s-pink',
       blurb: 'Compliance program design, investigations and speak-up culture, third-party due diligence, anti-bribery, regulators and outside counsel. Not legal advice.' },
-    { id: 'chief-privacy-officer', name: 'Chief Privacy Officer', short: 'Chief Privacy Officer', active: false, leveled: true, color: '--s-mint',
+    { id: 'chief-privacy-officer', name: 'Chief Privacy Officer', short: 'Chief Privacy Officer', active: true, leveled: true, color: '--s-mint',
       blurb: 'Privacy program management shaped on the CIPM, data inventory and assessments, data subject requests, breach response, privacy and AI.' }
   ],
   // Built sections, by lane. Section ids are link ids (lane-section) and never change once published. Phase 1 sections
@@ -42,6 +42,19 @@ module.exports = {
       { id: 'anti-bribery', title: 'Anti-bribery and corruption', kind: 'Deck', deck: 'abc1', phase: 3 },
       { id: 'regulators', title: 'Regulators, inquiries and outside counsel', kind: 'Deck', deck: 'reg1', phase: 3 },
       { id: 'c-suite', title: 'The General Counsel and Chief Compliance Officer in the C-suite', kind: 'Deck', deck: 'gcc1', phase: 3 }
+    ],
+    // Phase 4a (outline approved Nov 29): one deck per CIPM domain (Body of Knowledge v4.2.0), the breach clock, then the
+    // chair and privacy and AI.
+    'chief-privacy-officer': [
+      { id: 'framework', title: 'Developing a privacy program framework', kind: 'Deck', deck: 'pfw1', phase: 4 },
+      { id: 'governance', title: 'Establishing program governance', kind: 'Deck', deck: 'pgv1', phase: 4 },
+      { id: 'assessing', title: 'Assessing data', kind: 'Deck', deck: 'pad1', phase: 4 },
+      { id: 'protecting', title: 'Protecting personal data', kind: 'Deck', deck: 'ppd1', phase: 4 },
+      { id: 'sustaining', title: 'Sustaining program performance', kind: 'Deck', deck: 'psp1', phase: 4 },
+      { id: 'responding', title: 'Responding to requests and incidents', kind: 'Deck', deck: 'prr1', phase: 4 },
+      { id: 'breach-sim', title: 'Breach response clock', kind: 'Simulation', route: '#run-dgn-3', phase: 4 },
+      { id: 'chair', title: 'The Chief Privacy Officer in the C-suite', kind: 'Deck', deck: 'pch1', phase: 4 },
+      { id: 'ai', title: 'Privacy and AI', kind: 'Deck', deck: 'pai1', phase: 4 }
     ]
   },
   // Planned topics shown on a lane screen until they are built. Text only: no link ids. From the plan's lanes and phases
@@ -50,8 +63,7 @@ module.exports = {
     'chief-risk-officer': [],
     'chief-compliance-officer': [],
     'chief-privacy-officer': [
-      { title: 'Privacy program management, shaped on the CIPM, with a timed mock', kind: 'Decks', phase: 4 },
-      { title: 'Breach response clock', kind: 'Simulation', phase: 4 },
+      { title: 'Timed CIPM-shaped mock: 90 held-out questions in 2.5 hours', kind: 'Mock', phase: 4 },
       { title: 'Craft packets and role-plays', kind: 'Practice', phase: 4 }
     ]
   },

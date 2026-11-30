@@ -35,6 +35,12 @@ Risk, compliance and privacy leadership study app: the Chief Risk Officer, Gener
 - The compliance program sim DGN-2 (`#run-dgn-2`, section `chief-compliance-officer-program-sim`): Tidewater Freight expanding abroad with sales agents; four program areas (training, monitoring, hotline, due diligence) set 0–3 for year 1 and year 2 inside $300,000 a year; three misconduct schemes. Data `data/compliance.json`, engine `math/compliance.js` (quarter-by-quarter state), twin `math/compliance.py` (every start and detection path, exact fractions); `math/check.js` compares all 14,400 in-budget plans of 65,536 on every build. Score 100 × (cost of doing nothing − total cost) ÷ (cost of doing nothing − best total cost). Saved in `cp`.
 - Blind check record: `docs/blind-check-phase3.md`.
 
+## Content (Phase 4a, Draft): the privacy lane decks and the breach clock
+- Outline: `claude/due-diligence-phase4-proposal.md` (approved Nov 29: 4a decks and sim, 4b held-out pool and timed mock, 4c Craft packets and role-plays). CIPM format confirmed on IAPP's pages Nov 29: 90 questions, 2.5 hours, 100–500 scale with 300 to pass, Body of Knowledge v4.2.0 (effective Sept 1, 2025).
+- Decks, one per CIPM domain: `content/pfw1.js` developing a privacy program framework; `pgv1.js` establishing program governance; `pad1.js` assessing data; `ppd1.js` protecting personal data; `psp1.js` sustaining program performance; `prr1.js` responding to requests and incidents. Then `pch1.js` the Chief Privacy Officer in the C-suite and `pai1.js` privacy and AI (not on the exam). Sections `chief-privacy-officer-framework`, `-governance`, `-assessing`, `-protecting`, `-sustaining`, `-responding`, `-chair`, `-ai`. Each domain deck's lessons carry `comp` tags; the build checks every competency of the domain is covered.
+- The breach response clock DGN-3 (`#run-dgn-3`, section `chief-privacy-officer-breach-sim`): Tidewater Freight; four choices (containment, investigation, notice to the supervisory authority, notice to individuals), 108 plans; a notice to the authority after hour 72 scores 0. Data `data/breach.json`, engine `math/breach.js` (closed form on expected records), twin `math/breach.py` (four scenarios, exact fractions); `math/check.js` compares every allowed plan on every build. Score 100 × (worst allowed total − total) ÷ (worst − best). Saved in `br`.
+- Blind check record: `docs/blind-check-phase4a.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html

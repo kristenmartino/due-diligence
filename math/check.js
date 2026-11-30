@@ -4,7 +4,8 @@
 'use strict';
 const { execFileSync } = require('child_process');
 const path = require('path');
-const NJ = require('./numbers.js'), RK = require('./risk.js'), RKD = require('../data/risk.json'), CP = require('./compliance.js'), CPD = require('../data/compliance.json');
+const NJ = require('./numbers.js'), RK = require('./risk.js'), RKD = require('../data/risk.json'), CP = require('./compliance.js'), CPD = require('../data/compliance.json'),
+  BR = require('./breach.js'), BRD = require('../data/breach.json');
 
 function py(file, input, args) { return JSON.parse(execFileSync('python3', ['-I', path.join(__dirname, file)].concat(args || []), { input: input || '', maxBuffer: 1 << 28, timeout: 600000 }).toString()); }
 
@@ -47,7 +48,20 @@ function check(usedFormats) {
     if (Math.abs(a.total - b[0]) > 1e-6) errs.push('compliance plan ' + key + ' total: JS ' + a.total + ' vs Python ' + b[0]);
     if (Math.abs(CP.score(a, cRefs.t0, cRefs.tb) - b[1]) > 1e-9) errs.push('compliance plan ' + key + ' score differs'); }
   n++; if (cRefs.best.plan.join('') !== CQ.best || Math.abs(cRefs.tb - CQ.bestTotal) > 1e-6 || CQ.ties !== 1 || cRefs.ties !== 1) errs.push('compliance: best plan differs or is not unique (JS ' + cRefs.best.plan.join('') + ', Python ' + CQ.best + ')');
-  return { errs, n, compliance: Object.assign(cRefs, { compared: cCompared }), risk: Object.assign(rRefs, { compared: rCompared }) };
+  // ---- breach response clock (DGN-3): every plan in both engines (the twin enumerates the four scenarios).
+  const bv = BR.validate(BRD); if (bv.length) errs.push('breach data: ' + bv.join('; '));
+  const bRefs = BR.refs(BRD), BQ = py('breach.py');
+  if (BQ.n !== bRefs.n || BQ.valid !== bRefs.valid) errs.push('breach: plan counts differ (JS ' + bRefs.n + '/' + bRefs.valid + ', Python ' + BQ.n + '/' + BQ.valid + ')');
+  let bCompared = 0;
+  for (const plan of BR.all()) { const a = BR.play(BRD, plan), key = plan.join(''), b = BQ.plans[key]; n++;
+    if (!a.valid) { if (b) errs.push('breach plan ' + key + ': allowed in Python only'); continue; }
+    if (!b) { errs.push('breach plan ' + key + ' missing in Python'); continue; }
+    bCompared++; n += 2;
+    if (Math.abs(a.total - b[0]) > 1e-6) errs.push('breach plan ' + key + ' total: JS ' + a.total + ' vs Python ' + b[0]);
+    if (Math.abs(BR.score(a, bRefs.tw, bRefs.tb) - b[1]) > 1e-9) errs.push('breach plan ' + key + ' score differs'); }
+  n++; if (bRefs.best.plan.join('') !== BQ.best || Math.abs(bRefs.tb - BQ.bestTotal) > 1e-6 || BQ.ties !== 1 || bRefs.ties !== 1) errs.push('breach: best plan differs or is not unique (JS ' + bRefs.best.plan.join('') + ', Python ' + BQ.best + ')');
+  n++; if (bRefs.worst.plan.join('') !== BQ.worst || Math.abs(bRefs.tw - BQ.worstTotal) > 1e-6) errs.push('breach: worst allowed plan differs (JS ' + bRefs.worst.plan.join('') + ', Python ' + BQ.worst + ')');
+  return { errs, n, breach: Object.assign(bRefs, { compared: bCompared }), compliance: Object.assign(cRefs, { compared: cCompared }), risk: Object.assign(rRefs, { compared: rCompared }) };
 }
 module.exports = { check };
 if (require.main === module) { const r = check(); console.log(r.errs.length ? r.errs.join('\n') : 'ok, ' + r.n + ' values'); }

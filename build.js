@@ -29,7 +29,7 @@ const bareAcronym = t => /\b(CDO|CRO|CPO|CCO)\b/.test(String(t).replace(/\((CDO|
 // Link ids use the dash form only (#lane-chief-risk-officer, #stage-dg-1-1).
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ORDER = 'chief-risk-officer,chief-compliance-officer,chief-privacy-officer';
-const SIM_ROUTES = ['#run-dgn-1', '#run-dgn-2'];
+const SIM_ROUTES = ['#run-dgn-1', '#run-dgn-2', '#run-dgn-3'];
 for (const ln of L.lanes) {
   if (!ID.test(ln.id)) errors.push('lane ' + ln.id + ': bad id');
   claim(ln.id, 'lane'); laneIds.push(ln.id);
@@ -37,7 +37,7 @@ for (const ln of L.lanes) {
   for (const t of [ln.name, ln.short, ln.blurb]) if (bareAcronym(t)) errors.push('lane ' + ln.id + ': bare colliding acronym in "' + t + '"');
 }
 if (laneIds.join() !== ORDER) errors.push('lanes are ' + ORDER + ' in that order (got ' + laneIds.join() + ')');
-if (L.lanes.filter(l => l.active).map(l => l.id).join() !== 'chief-risk-officer,chief-compliance-officer') errors.push('Phase 1: the Chief Risk Officer and Chief Compliance Officer lanes are open');
+if (L.lanes.filter(l => l.active).map(l => l.id).join() !== ORDER) errors.push('Phase 4: all three lanes are open');
 const levelIds = (L.levels || []).map(l => l.id);
 if (levelIds.join() !== 'director,vp,c-level') errors.push('levels are director, vp, c-level');
 const badLevels = v => !Array.isArray(v) || !v.length || v.some(x => levelIds.indexOf(x) === -1);
@@ -73,7 +73,11 @@ const OUTLINE = { rap1: { counts: [3, 3, 3, 2, 2, 2], cards: 12 }, ecp1: { count
   emr1: { counts: [3, 3, 2, 2], cards: 8 }, rcu1: { counts: [3, 3, 2, 2], cards: 8 }, crc1: { counts: [3, 3, 2, 2], cards: 8 },
   // Phase 3 (outline approved Nov 29): the compliance lane complete.
   pol1: { counts: [3, 3, 2, 2], cards: 8 }, inv1: { counts: [3, 3, 2, 2, 2], cards: 10 }, tpd1: { counts: [3, 3, 2, 2, 2], cards: 10 },
-  abc1: { counts: [3, 3, 2, 2, 2], cards: 10 }, reg1: { counts: [3, 3, 2, 2], cards: 8 }, gcc1: { counts: [3, 3, 2, 2], cards: 8 } };
+  abc1: { counts: [3, 3, 2, 2, 2], cards: 10 }, reg1: { counts: [3, 3, 2, 2], cards: 8 }, gcc1: { counts: [3, 3, 2, 2], cards: 8 },
+  // Phase 4a (outline approved Nov 29): the privacy lane decks, one per CIPM domain, then the chair and privacy and AI.
+  pfw1: { counts: [3, 3, 3, 3, 2], cards: 10 }, pgv1: { counts: [3, 3, 2, 2, 2], cards: 10 }, pad1: { counts: [3, 3, 2, 2, 2], cards: 10 },
+  ppd1: { counts: [3, 3, 2, 2], cards: 8 }, psp1: { counts: [2, 2, 2, 2], cards: 8 }, prr1: { counts: [3, 3, 2, 2, 2], cards: 10 },
+  pch1: { counts: [3, 3, 2, 2], cards: 8 }, pai1: { counts: [3, 3, 2, 2], cards: 8 } };
 const TIER = /\([^()]*\b(Read|Relayed|Inferred|Computed)\b[^()]*\)\s*$/;
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
 const outLink = k => { if (!OUT[k]) { errors.push('unknown outside link ' + k); return null; } return OUT[k]; };
@@ -153,6 +157,14 @@ for (const dk of DECKS) for (const t of [dk.title].concat(...dk.lessons.map(l =>
   if (/\{\{|NaN|undefined|Infinity/.test(t)) errors.push('deck ' + dk.id + ': unfilled or bad number in: ' + String(t).slice(0, 80));
   if (bareAcronym(t)) errors.push('deck ' + dk.id + ': bare colliding acronym in: ' + String(t).slice(0, 80));
 }
+// CIPM coverage (Body of Knowledge v4.2.0, Read Nov 29): each domain deck's lessons tag the competencies they teach, and
+// together they cover every competency of the domain.
+const CIPM = { pfw1: ['I.A', 'I.B', 'I.C'], pgv1: ['II.A', 'II.B', 'II.C', 'II.D'], pad1: ['III.A', 'III.B', 'III.C', 'III.D', 'III.E'],
+  ppd1: ['IV.A', 'IV.B', 'IV.C'], psp1: ['V.A', 'V.B', 'V.C'], prr1: ['VI.A', 'VI.B', 'VI.C'] };
+for (const id in CIPM) { if (deckIds.indexOf(id) === -1) continue; let src; try { src = require('./content/' + id + '.js'); } catch (e) { continue; }
+  const got = new Set([].concat(...(src.lessons || []).map(l => l.comp || [])));
+  for (const c of got) if (CIPM[id].indexOf(c) === -1) errors.push('deck ' + id + ': competency ' + c + ' is outside its domain');
+  for (const c of CIPM[id]) if (!got.has(c)) errors.push('deck ' + id + ': no lesson covers CIPM competency ' + c); }
 const GAMES = [];   // sim ids, filled by the sim blocks below
 const lessonIdSet = new Set([].concat(...DECKS.map(d => d.lessons.map(l => l.id))));
 
@@ -275,6 +287,51 @@ const compliance = (() => {
     ref: Object.keys(ref).map(k => { const r = ref[k]; return { k, plan: r.plan, text: text(r.plan), valid: r.valid, total: r.total, program: r.program, expected: r.expected, spend: r.spend, score: CP.score(r, R.t0, R.tb) }; }) });
 })();
 
+// ---- Breach response clock (DGN-3): engine math/breach.js, checked against math/breach.py above. Every claim the debrief
+// makes is asserted here from the engine.
+const BR = require('./math/breach.js'), BRD = require('./data/breach.json'), BRC = require('./content/breach.js');
+claim(BRC.id, 'game'); GAMES.push(BRC.id);
+const breach = (() => {
+  const w = 'breach', R = mc.breach, B = R.best, bp = B.plan;
+  const sc = r => BR.score(r, R.tw, R.tb).toFixed(1);
+  const bestBy = f => { let b = null; for (const p of BR.all()) { if (!f(p)) continue; const r = BR.play(BRD, p); if (r.valid && (!b || r.total < b.total)) b = r; } return b; };
+  const watch = bestBy(p => p[0] === 2), image = bestBy(p => p[0] === 1), internal = bestBy(p => p[1] === 0), outside = bestBy(p => p[1] === 1),
+    phased = bestBy(p => p[2] === 0), hold = bestBy(p => p[2] === 2), early = bestBy(p => p[3] === 0), noMon = bestBy(p => p[3] === 2), report = bestBy(p => p[3] === 3);
+  const invalid = BR.all().filter(p => !BR.play(BRD, p).valid);
+  if (R.ties !== 1) errors.push(w + ': the best plan should be unique');
+  // Lesson 1: isolate now, rush forensics, notify when confirmed, confirmed group with monitoring.
+  if (bp.join('') !== '0211') errors.push(w + ' lesson 1: the best plan should be 0211 (got ' + bp.join('') + ')');
+  // Lesson 2: watching and imaging score lower; imaging confirms sooner than the best plan.
+  if (!(watch.total > R.tb && image.total > R.tb && image.confirm < B.confirm && image.records > B.records && watch.records > image.records)) errors.push(w + ' lesson 2: watching and imaging should cost more; imaging confirms sooner and leaks more');
+  // Lesson 3: internal confirms after 72, only valid with phased notice, notifies a wider group; outside at normal pace scores below the best.
+  const intOk = BR.all().filter(p => p[1] === 0 && BR.play(BRD, p).valid).every(p => p[2] !== 1) && invalid.every(p => p[1] === 0 && p[2] === 1);
+  if (!(internal.confirm > BRD.deadline && intOk && BRD.steps[1].options[0].reach > BRD.steps[1].options[2].reach && outside.total > R.tb && internal.total > outside.total)) errors.push(w + ' lesson 3: internal team claims');
+  // Lesson 4: phased costs only its extra work when confirmed in time; hold scores lower.
+  if (!(BRD.steps[0].options[1].delay === 0 && BRD.steps[0].options[1].isolate === 6 && BRD.steps[0].options[2].isolate === 24 && BRD.steps[0].options[0].isolate === 0 && BRD.harm.monitorF === 0.5)) errors.push(w + ' briefing: containment hours and the monitoring factor are stated in the text');
+  if (!(Math.abs(phased.total - R.tb - BRD.steps[2].options[0].cost) < 1e-6 && hold.total > phased.total && B.confirm <= BRD.deadline)) errors.push(w + ' lesson 4: phased and hold claims');
+  // Lesson 5: early, no monitoring and waiting for the report all score lower; the report misses the state deadline; early over-notifies.
+  if (!(early.total > R.tb && noMon.total > R.tb && report.total > noMon.total && report.indivHour > BRD.stateDeadline && early.notify > B.notify)) errors.push(w + ' lesson 5: notice claims');
+  const usd = d => '$' + Math.round(d).toLocaleString('en-US'), pct = x => Math.round(x * 100) + '%';
+  const inv = BRD.steps[1].options;
+  const V = { company: BRD.company, nInvalid: invalid.length, nPlans: R.n,
+    investText: listText(inv.map(o => o.label.charAt(0).toLowerCase() + o.label.slice(1) + ' (' + (o.cost ? usd(o.cost) : 'no extra cost') + ', facts confirmed around hour ' + o.confirm + ' before containment)'), 'or'),
+    scopeText: listText(BRD.scope.map(s => s.records.toLocaleString('en-US') + ' (' + pct(s.p) + ' chance)'), 'or'), sensP: pct(BRD.sensitive.p), sensShare: pct(BRD.sensitive.share),
+    watchFactor: BRD.steps[0].options[2].factor, imageFactor: BRD.steps[0].options[1].factor,
+    holdCost: usd(BRD.steps[2].options[2].cost), phasedCost: usd(BRD.steps[2].options[0].cost), noticeCost: usd(BRD.noticeCost), overCost: usd(BRD.overCost), monitorCost: usd(BRD.monitorCost),
+    stateDays: BRD.stateDeadline / 24, stateFine: usd(BRD.stateFine),
+    isolateDelay: BRD.steps[0].options[0].delay, watchSave: -BRD.steps[0].options[2].delay, largest: Math.max.apply(null, BRD.scope.map(x => x.records)).toLocaleString('en-US'),
+    harmBase: usd(BRD.harm.base), harmSens: usd(BRD.harm.sensitive), harmHours: BRD.harm.hours, harmCap: BRD.harm.cap,
+    bestConfirm: B.confirm, bestSpend: usd(B.spend), bestTotal: usd(B.total), worstTotal: usd(R.tw),
+    watchScore: sc(watch), imageConfirm: image.confirm, imageScore: sc(image), internalScore: sc(internal), outsideScore: sc(outside),
+    phasedScore: sc(phased), holdScore: sc(hold), earlyScore: sc(early), noMonScore: sc(noMon), reportScore: sc(report) };
+  const { out } = simText(BRC, V, w);
+  for (const st of BRD.steps) for (const o of st.options) if (bareAcronym(o.label)) errors.push(w + ': bare colliding acronym in an option');
+  const text = p => BRD.steps.map((st, i) => st.title + ': ' + st.options[p[i]].label).join('; ');
+  const ref = { best: B, watch, internal, hold, early, report };
+  return Object.assign(out, { data: BRD, tw: R.tw, tb: R.tb, nValid: R.valid, compared: R.compared,
+    ref: Object.keys(ref).map(k => { const r = ref[k]; return { k, plan: r.plan, text: text(r.plan), valid: r.valid, total: r.total, spend: r.spend, expected: r.expected, confirm: r.confirm, authHour: r.authHour, score: BR.score(r, R.tw, R.tb) }; }) });
+})();
+
 // Engines: no Craft packets or role-plays yet (Phase 4).
 const craft = loadCraft([], { dir: path.join(here, 'build', 'craft'), idPrefix: PREFIX.craft, lessonIds: lessonIdSet, takenIds: new Set() });
 errors.push(...craft.errors);
@@ -301,16 +358,17 @@ if (process.argv.includes('--record')) {
 
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const kitVersion = read('vendor/study-kit/VERSION').split('\n')[0].trim();
-const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, risk, compliance };
+const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, risk, compliance, breach };
 const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);
 const json = JSON.stringify(bank).replace(/<\//g, '<\\/').split(LS).join('\\u2028').split(PS).join('\\u2029');
 const tpl = read('index.src.html');
-for (const t of ['__BANK__', '__STUDY_KIT__', '__SHELL_CSS__', '__KIT_CSS__', '__RK_ENGINE__', '__CP_ENGINE__']) if (tpl.split(t).length !== 2) { console.error('template must contain one ' + t); process.exit(1); }
+for (const t of ['__BANK__', '__STUDY_KIT__', '__SHELL_CSS__', '__KIT_CSS__', '__RK_ENGINE__', '__CP_ENGINE__', '__BR_ENGINE__']) if (tpl.split(t).length !== 2) { console.error('template must contain one ' + t); process.exit(1); }
 const kit = read('vendor/study-kit/study-kit.js').replace(/<\//g, '<\\/');
 const cpEngine = read('math/compliance.js').replace(/<\//g, '<\\/');
+const brEngine = read('math/breach.js').replace(/<\//g, '<\\/');
 const rkEngine = read('math/risk.js').replace(/<\//g, '<\\/');
 const out = tpl.replace('__SHELL_CSS__', () => read('vendor/study-kit/shell.css')).replace('__KIT_CSS__', () => read('vendor/study-kit/study-kit.css'))
-  .replace('__STUDY_KIT__', () => kit).replace('__RK_ENGINE__', () => rkEngine).replace('__CP_ENGINE__', () => cpEngine).replace('__BANK__', () => json);
+  .replace('__STUDY_KIT__', () => kit).replace('__RK_ENGINE__', () => rkEngine).replace('__CP_ENGINE__', () => cpEngine).replace('__BR_ENGINE__', () => brEngine).replace('__BANK__', () => json);
 fs.mkdirSync(path.join(here, 'build'), { recursive: true });
 fs.writeFileSync(path.join(here, 'build', 'index.html'), out);
 console.log('study-kit', kitVersion, '· lanes', laneIds.length, '(open: ' + L.lanes.filter(l => l.active).map(l => l.id).join(', ') + ') · sections', sectionIds.length,
