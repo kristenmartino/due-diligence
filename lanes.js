@@ -23,7 +23,14 @@ module.exports = {
   sections: {
     'chief-risk-officer': [
       { id: 'appetite', title: 'Risk appetite and the risk register', kind: 'Deck', deck: 'rap1', phase: 1 },
-      { id: 'mitigation-sim', title: 'Risk mitigation and insurance', kind: 'Simulation', route: '#run-dgn-1', phase: 1 }
+      { id: 'mitigation-sim', title: 'Risk mitigation and insurance', kind: 'Simulation', route: '#run-dgn-1', phase: 1 },
+      // Phase 2 (outline approved Nov 29): the lane complete.
+      { id: 'transfer', title: 'Risk transfer and insurance buying', kind: 'Deck', deck: 'rti1', phase: 2 },
+      { id: 'scenarios', title: 'Scenario analysis and stress testing', kind: 'Deck', deck: 'sst1', phase: 2 },
+      { id: 'resilience', title: 'Operational resilience and business continuity', kind: 'Deck', deck: 'orr1', phase: 2 },
+      { id: 'emerging', title: 'Emerging risk and horizon scanning', kind: 'Deck', deck: 'emr1', phase: 2 },
+      { id: 'culture', title: 'Risk culture and incentives', kind: 'Deck', deck: 'rcu1', phase: 2 },
+      { id: 'c-suite', title: 'The Chief Risk Officer in the C-suite', kind: 'Deck', deck: 'crc1', phase: 2 }
     ],
     'chief-compliance-officer': [
       { id: 'program', title: 'What an effective compliance program is', kind: 'Deck', deck: 'ecp1', phase: 1 }
@@ -32,9 +39,7 @@ module.exports = {
   // Planned topics shown on a lane screen until they are built. Text only: no link ids. From the plan's lanes and phases
   // (Read, claude/risk-governance-app-plan.md). Phase 1 is built (sections above).
   planned: {
-    'chief-risk-officer': [
-      { title: 'Frameworks, the three lines, key risk indicators, risk transfer, scenarios, emerging risk, board reporting', kind: 'Decks', phase: 2 }
-    ],
+    'chief-risk-officer': [],
     'chief-compliance-officer': [
       { title: 'Compliance risk assessment, policies and training, investigations, third parties, anti-bribery, regulators and outside counsel', kind: 'Decks', phase: 3 },
       { title: 'Compliance program build', kind: 'Simulation', phase: 3 }
