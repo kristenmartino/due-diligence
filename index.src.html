@@ -74,14 +74,15 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
 <script>__STUDY_KIT__</script>
 <script>__RK_ENGINE__</script>
 <script>__CP_ENGINE__</script>
+<script>__BR_ENGINE__</script>
 <script>
 (function () {
   'use strict';
-  const K = window.StudyKit, RE = window.RK, CE = window.CP, app = document.getElementById('app');
+  const K = window.StudyKit, RE = window.RK, CE = window.CP, BE = window.BR, app = document.getElementById('app');
   const APP = 'due-diligence';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
   const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const LANES = BANK.lanes, SECTIONS = BANK.sections, PLANNED = BANK.planned, DECKS = BANK.decks, RKB = BANK.risk, RKD = RKB.data, CPB = BANK.compliance, CPD = CPB.data;
+  const LANES = BANK.lanes, SECTIONS = BANK.sections, PLANNED = BANK.planned, DECKS = BANK.decks, RKB = BANK.risk, RKD = RKB.data, CPB = BANK.compliance, CPD = CPB.data, BRB = BANK.breach, BRD = BRB.data;
   const laneById = id => LANES.find(l => l.id === id);
   const deckById = id => DECKS.find(d => d.id === id);
   const QS = {}, LESSONS = {}, CARDS = {};
@@ -90,7 +91,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
   let SCREEN = 'home', VIEW = {}, SAMPLE = null;
 
   // ---- stores (study-kit's save helper): prefs, deck progress, the risk sim. One document each under data/users/<uid>/.
-  const status = () => { for (const [id, st] of [['prefs-saved', prefs], ['deck-saved', decks], ['rk-saved', rk], ['cp-saved', cp]]) { const el = document.getElementById(id); if (el && st) el.textContent = st.statusText(); } };
+  const status = () => { for (const [id, st] of [['prefs-saved', prefs], ['deck-saved', decks], ['rk-saved', rk], ['cp-saved', cp], ['br-saved', br]]) { const el = document.getElementById(id); if (el && st) el.textContent = st.statusText(); } };
   const keep = ok => x => { const o = {}; if (!x || typeof x !== 'object') return o; for (const k in x) if (ok(k) && x[k] && typeof x[k] === 'object' && typeof x[k].ts === 'number') o[k] = JSON.parse(JSON.stringify(x[k])); return o; };
   const prefs = K.save.createStore({ localKey: APP + ':prefs:v1', doc: 'prefs', field: 'prefs', normalize: keep(k => k === 'lane' || k === 'levels'),
     onRemote() { if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
@@ -102,7 +103,10 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
   // The compliance sim: the plan being built ('draft': eight digits), the last submitted plan and the best score.
   const cp = K.save.createStore({ localKey: APP + ':cp:v1', doc: 'cp', field: 'cp', normalize: keep(k => /^(draft|last|best)$/.test(k)),
     onRemote() { if (SCREEN === 'cp' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
-  prefs.loadLocal(); decks.loadLocal(); rk.loadLocal(); cp.loadLocal();
+  // Breach response clock: the plan being built ('draft'), the last submitted plan ('last'), the best score ('best').
+  const br = K.save.createStore({ localKey: APP + ':br:v1', doc: 'br', field: 'br', normalize: keep(k => /^(draft|last|best)$/.test(k)),
+    onRemote() { if (SCREEN === 'br' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
+  prefs.loadLocal(); decks.loadLocal(); rk.loadLocal(); cp.loadLocal(); br.loadLocal();
 
   // ---- theme (this device only)
   const THEME_KEY = APP + ':theme';
@@ -365,7 +369,47 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       '<article class="card prose" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:18px">What the numbers say</h2>' + CPB.lesson.map(t => '<p>' + esc(t) + '</p>').join('') + readNext(CPB) + '</article>' +
       '<div class="row"><button class="btn btn-primary" data-act="cp-again">Try another program</button><a class="btn" href="#lane-' + esc(simBack('#run-dgn-2')) + '">Back to the lane</a></div>' + foot() + '</main>';
   }
-  const SIMS = { '#run-dgn-1': { B: RKB, meta: () => rkMeta() }, '#run-dgn-2': { B: CPB, meta: () => cpMeta() } };
+
+  // ---- Breach response clock (DGN-3, app-side engine math/breach.js; Phase 4a, approved Nov 29)
+  // A plan is four digits: containment, investigation, notice to the authority, notice to individuals.
+  const BR_RV = 1, brCur = v => v && v.rv === BR_RV ? v : undefined, BR_N = [3, 3, 3, 4];
+  const okBr = p => Array.isArray(p) && p.length === 4 && p.every((x, i) => x >= 0 && x < BR_N[i] && x === Math.floor(x));
+  const brDraft = () => { const d = brCur(br.get('draft')); return d && okBr(d.plan) ? d.plan.slice() : [0, 0, 0, 0]; };
+  const brSave = plan => br.put('draft', { ts: Date.now(), rv: BR_RV, plan });
+  const brMeta = () => { const b = brCur(br.get('best')); return '4 decisions · 72-hour clock' + (b ? ' · best ' + b.score.toFixed(1) : ''); };
+  const hr = h => h >= 48 * 24 ? 'day ' + Math.round(h / 24) : 'hour ' + h;
+  function renderBr() {
+    const last = brCur(br.get('last'));
+    if (VIEW.debrief && last && okBr(last.plan)) return renderBrDebrief(last);
+    const p = brDraft(), r = BE.play(BRD, p), late = !r.valid;
+    app.innerHTML = host.header(BRB.title, 'lane', simBack('#run-dgn-3'), 'Back to the lane', 'Draft') + '<main class="wrap" style="display:grid;gap:12px">' + briefCard(BRB) +
+      '<section class="card" style="display:grid;gap:10px" aria-live="polite"><h2 class="ttl" style="font-size:18px">Your clock</h2>' +
+      statRow('br-live', [['Facts confirmed', hr(r.confirm)], ['Authority notified', hr(r.authHour)], ['Individuals notified', hr(r.indivHour)], ['Response spend', usd(r.spend)]]) +
+      '<div class="meter' + (late ? ' over' : '') + '" role="meter" aria-label="Hours used of the 72-hour deadline" aria-valuemin="0" aria-valuemax="' + BRD.deadline + '" aria-valuenow="' + Math.min(r.authHour, BRD.deadline) + '"><span style="width:' + Math.min(100, 100 * r.authHour / BRD.deadline).toFixed(1) + '%"></span></div>' +
+      '<p class="note" id="br-deadline">' + (late ? 'The notice to the authority lands at hour ' + r.authHour + ', after the 72-hour deadline. This plan scores 0.' : 'The notice to the authority lands at hour ' + r.authHour + ', inside the 72 hours.') + '</p></section>' +
+      BRD.steps.map((st, i) => '<section aria-labelledby="brs' + i + '-h" style="display:grid;gap:10px"><div class="section-h"><h2 id="brs' + i + '-h">' + esc(st.title) + '</h2><span class="hint">Decide at hour ' + st.hour + '</span></div>' +
+        '<div class="risk" id="br-' + st.id + '"><div class="lvls" role="group" aria-label="' + esc(st.title) + '" style="grid-template-columns:1fr">' + st.options.map((o, j) => '<button class="tog" data-act="br-pick" data-i="' + i + '" data-v="' + j + '" aria-pressed="' + (p[i] === j) + '"><span>' + esc(o.label) + '</span>' + (o.cost ? '<small>' + usd(o.cost) + '</small>' : '') + '</button>').join('') + '</div></div></section>').join('') +
+      '<section class="card" style="display:grid;gap:8px"><div class="row"><button class="btn btn-primary" data-act="br-submit">Submit this response</button>' + (last ? '<button class="btn" data-act="br-debrief">Last response\'s debrief</button>' : '') + '<button class="btn btn-quiet" data-act="br-reset">Start over</button></div>' +
+      '<p class="note" id="br-saved">' + esc(br.statusText()) + '</p></section>' + foot() + '</main>';
+  }
+  const BR_NAMES = { best: 'Best plan', watch: 'Watch the attacker first', internal: 'Internal team only', hold: 'Hold the notice to hour 70', early: 'Notify everyone at hour 24', report: 'Wait for the full report' };
+  function renderBrDebrief(last) {
+    const plan = last.plan, r = BE.play(BRD, plan), sc = BE.score(r, BRB.tw, BRB.tb), best = brCur(br.get('best')), B = BE.play(BRD, BRB.ref[0].plan);
+    const rows = [['You', r, sc]].concat(BRB.ref.map(x => [BR_NAMES[x.k], x, x.score])).sort((a, b) => b[2] - a[2]);
+    app.innerHTML = host.header('Debrief · ' + BRB.title, 'lane', simBack('#run-dgn-3'), 'Back to the lane', sc.toFixed(1)) + '<main class="wrap" style="display:grid;gap:12px">' +
+      '<section class="card" style="display:grid;gap:10px"><div class="row">' + draftChip(BRB) + '</div>' + statRow('br-score', [['Your score', sc.toFixed(1)], ['Total expected cost', usd(r.total)], ['Response spend', usd(r.spend)], ['Your best so far', best ? best.score.toFixed(1) : '—']]) +
+      '<p class="note" id="br-verdict">' + (!r.valid ? 'The notice to the authority landed at hour ' + r.authHour + ', after the 72-hour deadline, so this response scores 0.' : sc >= 100 - 1e-9 ? 'You found the best plan.' : 'The best plan costs ' + usd(r.total - BRB.tb) + ' less. The worst allowed plan costs ' + usd(BRB.tw) + '.') + '</p></section>' +
+      '<section aria-labelledby="brc-h"><div class="section-h"><h2 id="brc-h">The clock</h2><span class="hint">You against the best plan</span></div><div class="card scroll" style="padding:4px 8px"><table class="t" id="br-clock"><thead><tr><th></th><th>You</th><th>Best</th></tr></thead><tbody>' +
+      [['Facts confirmed', hr(r.confirm), hr(B.confirm)], ['Authority notified', hr(r.authHour), hr(B.authHour)], ['Individuals notified', hr(r.indivHour), hr(B.indivHour)], ['Records exposed (expected)', Math.round(r.records).toLocaleString('en-US'), Math.round(B.records).toLocaleString('en-US')], ['Response spend', usd(r.spend), usd(B.spend)], ['Notices and monitoring', usd(r.notify), usd(B.notify)], ['Harm to people', usd(r.harm), usd(B.harm)], ['State penalty', usd(r.late), usd(B.late)]].map(x => '<tr><td>' + esc(x[0]) + '</td><td>' + esc(x[1]) + '</td><td>' + esc(x[2]) + '</td></tr>').join('') + '</tbody></table></div></section>' +
+      '<section aria-labelledby="brd-h"><div class="section-h"><h2 id="brd-h">Choices</h2><span class="hint">You against the best plan</span></div><div class="card scroll" style="padding:4px 8px"><table class="t" id="br-choices"><thead><tr><th>Decision</th><th>You</th><th>Best</th></tr></thead><tbody>' +
+      BRD.steps.map((st, i) => '<tr><td>' + esc(st.title) + '</td><td>' + esc(st.options[plan[i]].label) + '</td><td>' + esc(st.options[B.plan[i]].label) + '</td></tr>').join('') + '</tbody></table></div></section>' +
+      '<section class="card scroll" style="padding:4px 8px"><table class="t" id="br-compare"><thead><tr><th>Plan</th><th>Authority notified</th><th>Response spend</th><th>Expected cost</th><th>Total</th><th>Score</th></tr></thead><tbody>' +
+      rows.map(x => { const q = x[1]; return '<tr' + (x[0] === 'You' ? ' style="font-weight:700"' : '') + '><td>' + esc(x[0]) + '</td><td>' + hr(q.authHour) + '</td><td>' + usd(q.spend) + '</td><td>' + usd(q.expected) + '</td><td>' + usd(q.total) + '</td><td>' + x[2].toFixed(1) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<ul class="src" style="margin:8px 0">' + BRB.ref.map(x => '<li><b>' + esc(BR_NAMES[x.k]) + ':</b> ' + esc(x.text) + '</li>').join('') + '</ul></section>' +
+      '<article class="card prose" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:18px">What the numbers say</h2>' + BRB.lesson.map(t => '<p>' + esc(t) + '</p>').join('') + readNext(BRB) + '</article>' +
+      '<div class="row"><button class="btn btn-primary" data-act="br-again">Try another response</button><a class="btn" href="#lane-' + esc(simBack('#run-dgn-3')) + '">Back to the lane</a></div>' + foot() + '</main>';
+  }
+  const SIMS = { '#run-dgn-1': { B: RKB, meta: () => rkMeta() }, '#run-dgn-2': { B: CPB, meta: () => cpMeta() }, '#run-dgn-3': { B: BRB, meta: () => brMeta() } };
 
   function foot() {
     const t = theme();
@@ -373,7 +417,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       '<p>Engines: study-kit ' + esc(BANK.kitVersion) + '. Claude grading and role-plays work when this page is open in Claude; everything else works without it.</p></footer>';
   }
 
-  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, rk: renderRk, cp: renderCp }, craft.screens, sims.screens);
+  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, rk: renderRk, cp: renderCp, br: renderBr }, craft.screens, sims.screens);
   const ACT = Object.assign({
     home() { history.replaceState(null, '', location.pathname + location.search); host.go('home', {}); },
     lane(t) { const l = laneById(t.dataset.id); if (!l || !l.active) return; prefs.put('lane', { ts: Date.now(), v: l.id }); history.replaceState(null, '', '#lane-' + l.id); host.go('lane', { id: l.id }); },
@@ -406,7 +450,14 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       if (!b || sc > b.score) cp.put('best', { ts: Date.now(), rv: CP_RV, score: sc }); host.go('cp', { debrief: true }); },
     'cp-reset'() { host.confirm('Start over?', 'Every area goes back to none in both years.', 'Start over', () => { cpSave([0, 0, 0, 0, 0, 0, 0, 0]); host.go('cp', {}); }); },
     'cp-debrief'() { host.go('cp', { debrief: true }); },
-    'cp-again'() { host.go('cp', {}); }
+    'cp-again'() { host.go('cp', {}); },
+    'br-pick'(t) { const p = brDraft(), i = +t.dataset.i, v = +t.dataset.v; if (!(i >= 0 && i < 4) || !(v >= 0 && v < BR_N[i])) return; p[i] = v; brSave(p); host.keepScroll(); },
+    'br-submit'() { const p = brDraft(), r = BE.play(BRD, p), sc = BE.score(r, BRB.tw, BRB.tb), b = brCur(br.get('best'));
+      br.put('last', { ts: Date.now(), rv: BR_RV, plan: p });
+      if (!b || sc > b.score) br.put('best', { ts: Date.now(), rv: BR_RV, score: sc }); host.go('br', { debrief: true }); },
+    'br-reset'() { host.confirm('Start over?', 'Every decision goes back to its first option.', 'Start over', () => { brSave([0, 0, 0, 0]); host.go('br', {}); }); },
+    'br-debrief'() { host.go('br', { debrief: true }); },
+    'br-again'() { host.go('br', {}); }
   }, craft.actions, sims.actions);
   function render() { (SCREENS[SCREEN] || renderHome)(); }
 
@@ -420,6 +471,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
     if ((m = /^#lesson-([a-z][a-z0-9]*-\d+)$/.exec(h || '')) && LESSONS[m[1]]) { host.go('lesson', { id: m[1] }); return true; }
     if (h === '#run-dgn-1') { host.go('rk', {}); return true; }
     if (h === '#run-dgn-2') { host.go('cp', {}); return true; }
+    if (h === '#run-dgn-3') { host.go('br', {}); return true; }
     return craft.route(h) || sims.route(h);
   }
   document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (!t || t.disabled) return; const fn = ACT[t.dataset.act]; if (fn) fn(t, e); });
@@ -438,10 +490,10 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
     try { const fn = await C.use('sample'); if (typeof fn === 'function') { SAMPLE = fn; if (SCREEN !== 'home' && SCREEN !== 'lane') host.keepScroll(); } } catch (e) { /* not granted */ }
     try {
       const db = await C.use('db'), user = await C.use('user'), uid = user && await user.id();
-      if (db && uid) { prefs.attach(db, uid); decks.attach(db, uid); rk.attach(db, uid); cp.attach(db, uid); craft.attach(db, uid); sims.attach(db, uid); if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }
+      if (db && uid) { prefs.attach(db, uid); decks.attach(db, uid); rk.attach(db, uid); cp.attach(db, uid); br.attach(db, uid); craft.attach(db, uid); sims.attach(db, uid); if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }
     } catch (e) { /* saved on this device only */ }
   })();
-  window.__dd = { craft, sims, prefs, decks, rk, cp, host };
+  window.__dd = { craft, sims, prefs, decks, rk, cp, br, host };
 })();
 </script>
 </body>
