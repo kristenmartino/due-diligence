@@ -1,0 +1,88 @@
+{
+ "note": "Link ids already published (lanes, sections, craft, sims, lessons, questions, cards, decks, games). Links from other apps depend on them; never remove or rename one. Run `node build.js --record` after a publish.",
+ "lanes": [
+  "chief-risk-officer",
+  "chief-compliance-officer",
+  "chief-privacy-officer"
+ ],
+ "sections": [
+  "chief-risk-officer-appetite",
+  "chief-risk-officer-mitigation-sim",
+  "chief-compliance-officer-program"
+ ],
+ "craft": [],
+ "sims": [],
+ "lessons": [
+  "rap1-1",
+  "rap1-2",
+  "rap1-3",
+  "rap1-4",
+  "rap1-5",
+  "rap1-6",
+  "ecp1-1",
+  "ecp1-2",
+  "ecp1-3",
+  "ecp1-4",
+  "ecp1-5"
+ ],
+ "questions": [
+  "RAP1-01",
+  "RAP1-02",
+  "RAP1-03",
+  "RAP1-04",
+  "RAP1-05",
+  "RAP1-06",
+  "RAP1-07",
+  "RAP1-08",
+  "RAP1-09",
+  "RAP1-10",
+  "RAP1-11",
+  "RAP1-12",
+  "RAP1-13",
+  "RAP1-14",
+  "RAP1-15",
+  "ECP1-01",
+  "ECP1-02",
+  "ECP1-03",
+  "ECP1-04",
+  "ECP1-05",
+  "ECP1-06",
+  "ECP1-07",
+  "ECP1-08",
+  "ECP1-09",
+  "ECP1-10",
+  "ECP1-11",
+  "ECP1-12"
+ ],
+ "cards": [
+  "RAP1C-01",
+  "RAP1C-02",
+  "RAP1C-03",
+  "RAP1C-04",
+  "RAP1C-05",
+  "RAP1C-06",
+  "RAP1C-07",
+  "RAP1C-08",
+  "RAP1C-09",
+  "RAP1C-10",
+  "RAP1C-11",
+  "RAP1C-12",
+  "ECP1C-01",
+  "ECP1C-02",
+  "ECP1C-03",
+  "ECP1C-04",
+  "ECP1C-05",
+  "ECP1C-06",
+  "ECP1C-07",
+  "ECP1C-08",
+  "ECP1C-09",
+  "ECP1C-10"
+ ],
+ "decks": [
+  "rap1",
+  "ecp1"
+ ],
+ "games": [
+  "DGN-1"
+ ]
+}

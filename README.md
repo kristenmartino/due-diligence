@@ -1,0 +1,30 @@
+# Due Diligence
+
+Risk, compliance and privacy leadership study app: the Chief Risk Officer, General Counsel and Chief Compliance Officer, and Chief Privacy Officer chairs. Plan of record: `claude/risk-governance-app-plan.md` in the claude.ai Project "Interview, Cert Exam, and Career Prep Apps". Status and handoffs: `claude/due-diligence-status.md`. Shared rules: `claude/study-apps-index.md`. Shared module owners: `claude/c-suite-series-plan.md`.
+
+## Rules
+- Engines come from study-kit, pinned in `vendor/study-kit/VERSION` (v0.2.3, 0fd3156). Never edit `vendor/study-kit/` by hand: engine fixes go to study-kit, get a new tag, and are copied in. Kit changes this app needs are listed in the status doc for Kristen's approval.
+- Routes use the dash form only (`#lane-chief-risk-officer`, `#stage-dg-1-1`, `#run-dgn-1`).
+- Never rename or drop a published id. `build.js` refuses to build if an id in `published-ids.json` is missing. After a publish, run `node build.js --record`. Section ids are claimed only when a phase's outline is approved; until then a lane lists its topics as Planned, with no ids.
+- Lane names and all text use full titles. No bare colliding acronyms (CDO, CRO, CPO, CCO): Chief Risk Officer collides with Chief Revenue Officer, and Chief Compliance Officer with Customer, Communications and Commercial; write the full title every time. The build checks lane names, blurbs and planned topics.
+- Not legal advice: every compliance and privacy lesson says so.
+- Role-plays: rules `guarded`, `noCoaching`, `noUnpromptedOffer` and scoring `outcomeAgreesWithScore`, `verifiedQuotes` are on. Learner label 'risk leader' (approved Nov 29).
+- Id prefixes (approved Nov 29): Craft packets DG-n, runs DGN-n, role-plays DGL-n (DD- is Dry Run's story deep-dives). The other apps' prefixes are in `TAKEN` in `build.js`.
+- Level tags Director / VP / C-level on every item in a leveled lane; the filter is the saved preference `levels`.
+- Saving: study-kit's `save.createStore`; confirmations use the in-page dialog (`host.confirm`), never `window.confirm`.
+- New content: helper drafts; sources opened before writing, every claim tagged Read, Relayed or Inferred; blind check by a second model (record and fixes in `docs/`); all arithmetic in `math/`, JS checked against an independently written Python twin, text gets numbers only through placeholders; Draft label until Kristen reviews. Practice-exam questions are never copied.
+- Answer keys: the key is at most 1.3 × the longest distractor, strictly longest in at most 30% of a deck, and each letter is keyed 20–30% of the time.
+- Boundaries (link, never copy; check each address exists in the other repo): AIGP, the AI governance law deck, ITIL and CDMP live in Inspect & Adapt; the CISO chair, cyber risk, SOC 2 and ISO 27001, technology economics and board communication live in Blast Radius; model risk statistics, all metric formulas and the healthcare deck live in Dry Run; actuarial and finance math, audit and accounting, and negotiation cases live in Going Concern; procurement negotiation and RAID logs live in Critical Path.
+- One branch per phase; open the pull request with `gh api` (`gh pr create` is refused); never push to main or force-push; publish from the branch; merge only on Kristen's word.
+
+## Content (Phase 1, Draft): the taster
+- Outline: `claude/due-diligence-phase1-proposal.md` (approved Nov 29).
+- Decks: `content/rap1.js` risk appetite and the risk register (Chief Risk Officer lane, section `chief-risk-officer-appetite`); `content/ecp1.js` what an effective compliance program is (compliance lane, `chief-compliance-officer-program`). Each deck carries its own `sources`; `DECKCHECK=<id> node build.js` checks drafts.
+- The risk mitigation and insurance sim DGN-1 (`#run-dgn-1`, section `chief-risk-officer-mitigation-sim`): fictional Tidewater Freight, six risks with four mitigation levels each, nine insurance programs (three retentions by three limits), a board appetite on the 1-in-20 retained loss. Data `data/risk.json`, engine `math/risk.js` (64 outcomes per plan), twin `math/risk.py` (convolution, exact fractions); `math/check.js` compares all 36,864 plans on every build. Plans over the appetite get no score; the rest score 100 × (cost of doing nothing − total cost) ÷ (cost of doing nothing − best total cost). Saved in `rk`.
+- Blind check record: `docs/blind-check-phase1.md`.
+
+## Build and test
+```sh
+node build.js        # build/index.html
+node test.js         # Playwright: 360/390/414 px in light and dark, lane picker, routes, level filter, confirm dialog, idle-write check
+```

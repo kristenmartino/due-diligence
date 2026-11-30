@@ -1,0 +1,12 @@
+{
+  "name": "due-diligence",
+  "private": true,
+  "description": "Due Diligence: a phone-first study app for risk, compliance and privacy leadership (Chief Risk, Chief Compliance and Chief Privacy Officer chairs), published as a claude.ai artifact.",
+  "scripts": {
+    "build": "node build.js",
+    "record": "node build.js --record",
+    "test": "node build.js && node test.js"
+  },
+  "devDependencies": { "playwright": "1.63.0" },
+  "engines": { "node": ">=20" }
+}
