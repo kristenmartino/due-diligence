@@ -23,6 +23,12 @@ Risk, compliance and privacy leadership study app: the Chief Risk Officer, Gener
 - The risk mitigation and insurance sim DGN-1 (`#run-dgn-1`, section `chief-risk-officer-mitigation-sim`): fictional Tidewater Freight, six risks with four mitigation levels each, nine insurance programs (three retentions by three limits), a board appetite on the 1-in-20 retained loss. Data `data/risk.json`, engine `math/risk.js` (64 outcomes per plan), twin `math/risk.py` (convolution, exact fractions); `math/check.js` compares all 36,864 plans on every build. Plans over the appetite get no score; the rest score 100 × (cost of doing nothing − total cost) ÷ (cost of doing nothing − best total cost). Saved in `rk`.
 - Blind check record: `docs/blind-check-phase1.md`.
 
+## Content (Phase 2, Draft): the Chief Risk Officer lane complete
+- Outline: `claude/due-diligence-phase2-proposal.md` (approved Nov 29).
+- Decks: `content/rti1.js` risk transfer and insurance buying; `sst1.js` scenario analysis and stress testing; `orr1.js` operational resilience and business continuity; `emr1.js` emerging risk and horizon scanning; `rcu1.js` risk culture and incentives; `crc1.js` the Chief Risk Officer in the C-suite. Sections `chief-risk-officer-transfer`, `-scenarios`, `-resilience`, `-emerging`, `-culture`, `-c-suite`.
+- Links: Blast Radius rk-2 and rk-4 (orr1), bd-1 and bd-3 (sst1, crc1).
+- Blind check record: `docs/blind-check-phase2.md` (answer positions reshuffled in all eight decks after it).
+
 ## Build and test
 ```sh
 node build.js        # build/index.html
