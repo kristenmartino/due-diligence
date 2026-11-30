@@ -10,11 +10,13 @@ Checkers: two Claude Sonnet agents, no web access.
   - ecp1-2 now says the DOJ's data-resources question sits under the second question (resources and empowerment), which ECP1-05 asks about.
   - ECP1C-08 adds the condition from the commentary: the day-to-day lead reports at least annually when that person is not the one with overall responsibility.
   - ecp1-1 now cites the Annotated 2025 Guidelines Manual (opened Nov 29; §8B2.1 last amended Nov 1, 2024) for the seven steps; commentary points stay cited to the 2013 manual the helper opened.
+- Confirmed after Kristen approved the permission prompts (Nov 29, about 22:55 ET):
+  - The IIA's 2020 model, reopened: the governing body "determines organizational appetite for risk", and second line roles "are never fully independent from management". rap1-4 and RAP1C-10 stand as written.
+  - HHS OIG's 2023 General Compliance Program Guidance, opened: the compliance officer reports either to the chief executive with direct and independent access to the board, or to the board directly; should not lead or report to the legal or financial functions; meets the board no less than quarterly; the compliance committee runs risk assessments at least annually, drawing on internal and external sources, with data analytics suggested. ecp1-3, ecp1-4, ECP1-10 and ECP1C-09 now cite the guidance itself (Read) and add the board-direct option.
 - Kept, with reasons:
-  - rap1-4 and RAP1C-10 (the governing body sets risk appetite) and "second line roles are never fully independent from management": the helper read the IIA's 2020 model; the checker could not confirm from memory. Left as Read; check against the PDF in Kristen's review.
   - rap1-2 "IRM expects appetite to sit well inside tolerance in most cases": the helper read IRM's 2011 paper (a copy hosted on a third-party site).
   - RAP1-05 uses "zero tolerance" because it quotes a draft statement's wording.
-  - ECP1-08 and ECP1-10 rest partly on Relayed sources (Skadden on the 2024 update; Crowell & Moring on OIG's 2023 guidance). The OIG PDF was not opened: the permission prompt went unanswered.
+  - ECP1-08 rests partly on Skadden's summary of the 2024 update (Relayed).
 
 ## Sim DGN-1
 - The checker's own enumeration matched every figure (Measured): 28,886 of 36,864 plans meet the appetite; doing nothing $1,016,000 with a 1-in-20 retained loss of $3,700,000; the best plan unique at $931,261.60 (levels 0,1,1,0,1,1, retention $1,000,000, limit $3,000,000; tail exactly $1,500,000); the cheapest plan $920,616.80 with a tail of $1,800,000; insurance alone reaches at best $1,800,000; the lowest-retention plan scores 73.06; strong mitigation everywhere −724.0; the crash-held plans $967,187.36, $995,734.40 and $1,118,757.92.
