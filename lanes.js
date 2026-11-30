@@ -33,17 +33,22 @@ module.exports = {
       { id: 'c-suite', title: 'The Chief Risk Officer in the C-suite', kind: 'Deck', deck: 'crc1', phase: 2 }
     ],
     'chief-compliance-officer': [
-      { id: 'program', title: 'What an effective compliance program is', kind: 'Deck', deck: 'ecp1', phase: 1 }
+      { id: 'program', title: 'What an effective compliance program is', kind: 'Deck', deck: 'ecp1', phase: 1 },
+      { id: 'program-sim', title: 'Compliance program build', kind: 'Simulation', route: '#run-dgn-2', phase: 3 },
+      // Phase 3 (outline approved Nov 29): the lane complete.
+      { id: 'policies', title: 'Policies, training and communication', kind: 'Deck', deck: 'pol1', phase: 3 },
+      { id: 'investigations', title: 'Investigations and speak-up', kind: 'Deck', deck: 'inv1', phase: 3 },
+      { id: 'third-parties', title: 'Third-party due diligence', kind: 'Deck', deck: 'tpd1', phase: 3 },
+      { id: 'anti-bribery', title: 'Anti-bribery and corruption', kind: 'Deck', deck: 'abc1', phase: 3 },
+      { id: 'regulators', title: 'Regulators, inquiries and outside counsel', kind: 'Deck', deck: 'reg1', phase: 3 },
+      { id: 'c-suite', title: 'The General Counsel and Chief Compliance Officer in the C-suite', kind: 'Deck', deck: 'gcc1', phase: 3 }
     ]
   },
   // Planned topics shown on a lane screen until they are built. Text only: no link ids. From the plan's lanes and phases
   // (Read, claude/risk-governance-app-plan.md). Phase 1 is built (sections above).
   planned: {
     'chief-risk-officer': [],
-    'chief-compliance-officer': [
-      { title: 'Compliance risk assessment, policies and training, investigations, third parties, anti-bribery, regulators and outside counsel', kind: 'Decks', phase: 3 },
-      { title: 'Compliance program build', kind: 'Simulation', phase: 3 }
-    ],
+    'chief-compliance-officer': [],
     'chief-privacy-officer': [
       { title: 'Privacy program management, shaped on the CIPM, with a timed mock', kind: 'Decks', phase: 4 },
       { title: 'Breach response clock', kind: 'Simulation', phase: 4 },

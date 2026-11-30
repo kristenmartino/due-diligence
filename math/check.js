@@ -4,7 +4,7 @@
 'use strict';
 const { execFileSync } = require('child_process');
 const path = require('path');
-const NJ = require('./numbers.js'), RK = require('./risk.js'), RKD = require('../data/risk.json');
+const NJ = require('./numbers.js'), RK = require('./risk.js'), RKD = require('../data/risk.json'), CP = require('./compliance.js'), CPD = require('../data/compliance.json');
 
 function py(file, input, args) { return JSON.parse(execFileSync('python3', ['-I', path.join(__dirname, file)].concat(args || []), { input: input || '', maxBuffer: 1 << 28, timeout: 600000 }).toString()); }
 
@@ -34,7 +34,20 @@ function check(usedFormats) {
     if (Math.abs(a.total - b[1]) > 1e-6) errs.push('risk plan ' + key + ' total: JS ' + a.total + ' vs Python ' + b[1]);
     if (Math.abs(RK.score(a, rRefs.t0, rRefs.tb) - b[2]) > 1e-9) errs.push('risk plan ' + key + ' score: JS ' + RK.score(a, rRefs.t0, rRefs.tb) + ' vs Python ' + b[2]); }
   n++; if (rRefs.best.plan.join('') !== RP.best || Math.abs(rRefs.tb - RP.bestTotal) > 1e-6 || RP.ties !== 1 || rRefs.ties !== 1) errs.push('risk: best plan differs or is not unique (JS ' + rRefs.best.plan.join('') + ' x' + rRefs.ties + ', Python ' + RP.best + ' x' + RP.ties + ')');
-  return { errs, n, risk: Object.assign(rRefs, { compared: rCompared }) };
+  // ---- compliance sim (DGN-2): every in-budget plan in both engines (the twin enumerates start and detection paths).
+  const cv = CP.validate(CPD); if (cv.length) errs.push('compliance data: ' + cv.join('; '));
+  const cRefs = CP.refs(CPD), CQ = py('compliance.py');
+  if (CQ.n !== cRefs.n || CQ.valid !== cRefs.valid) errs.push('compliance: plan counts differ (JS ' + cRefs.n + '/' + cRefs.valid + ', Python ' + CQ.n + '/' + CQ.valid + ')');
+  n++; if (Math.abs(CQ.t0 - cRefs.t0) > 1e-6) errs.push('compliance: do-nothing cost JS ' + cRefs.t0 + ' vs Python ' + CQ.t0);
+  let cCompared = 0;
+  for (const plan of CP.all()) { const a = CP.play(CPD, plan), key = plan.join(''), b = CQ.plans[key]; n++;
+    if (!a.valid) { if (b) errs.push('compliance plan ' + key + ': in budget in Python only'); continue; }
+    if (!b) { errs.push('compliance plan ' + key + ' missing in Python'); continue; }
+    cCompared++; n += 2;
+    if (Math.abs(a.total - b[0]) > 1e-6) errs.push('compliance plan ' + key + ' total: JS ' + a.total + ' vs Python ' + b[0]);
+    if (Math.abs(CP.score(a, cRefs.t0, cRefs.tb) - b[1]) > 1e-9) errs.push('compliance plan ' + key + ' score differs'); }
+  n++; if (cRefs.best.plan.join('') !== CQ.best || Math.abs(cRefs.tb - CQ.bestTotal) > 1e-6 || CQ.ties !== 1 || cRefs.ties !== 1) errs.push('compliance: best plan differs or is not unique (JS ' + cRefs.best.plan.join('') + ', Python ' + CQ.best + ')');
+  return { errs, n, compliance: Object.assign(cRefs, { compared: cCompared }), risk: Object.assign(rRefs, { compared: rCompared }) };
 }
 module.exports = { check };
 if (require.main === module) { const r = check(); console.log(r.errs.length ? r.errs.join('\n') : 'ok, ' + r.n + ' values'); }
