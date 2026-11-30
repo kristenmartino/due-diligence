@@ -30,7 +30,10 @@ module.exports = {
       { id: 'resilience', title: 'Operational resilience and business continuity', kind: 'Deck', deck: 'orr1', phase: 2 },
       { id: 'emerging', title: 'Emerging risk and horizon scanning', kind: 'Deck', deck: 'emr1', phase: 2 },
       { id: 'culture', title: 'Risk culture and incentives', kind: 'Deck', deck: 'rcu1', phase: 2 },
-      { id: 'c-suite', title: 'The Chief Risk Officer in the C-suite', kind: 'Deck', deck: 'crc1', phase: 2 }
+      { id: 'c-suite', title: 'The Chief Risk Officer in the C-suite', kind: 'Deck', deck: 'crc1', phase: 2 },
+      // Phase 4c (decision 5, Nov 30): this chair's Craft packets and role-plays.
+      { id: 'cases', title: 'Craft packets', kind: 'Craft packets', phase: 4 },
+      { id: 'role-plays', title: 'Role-plays', kind: 'Role-plays', phase: 4 }
     ],
     'chief-compliance-officer': [
       { id: 'program', title: 'What an effective compliance program is', kind: 'Deck', deck: 'ecp1', phase: 1 },
@@ -41,7 +44,10 @@ module.exports = {
       { id: 'third-parties', title: 'Third-party due diligence', kind: 'Deck', deck: 'tpd1', phase: 3 },
       { id: 'anti-bribery', title: 'Anti-bribery and corruption', kind: 'Deck', deck: 'abc1', phase: 3 },
       { id: 'regulators', title: 'Regulators, inquiries and outside counsel', kind: 'Deck', deck: 'reg1', phase: 3 },
-      { id: 'c-suite', title: 'The General Counsel and Chief Compliance Officer in the C-suite', kind: 'Deck', deck: 'gcc1', phase: 3 }
+      { id: 'c-suite', title: 'The General Counsel and Chief Compliance Officer in the C-suite', kind: 'Deck', deck: 'gcc1', phase: 3 },
+      // Phase 4c (decision 5, Nov 30): this chair's Craft packets and role-plays.
+      { id: 'cases', title: 'Craft packets', kind: 'Craft packets', phase: 4 },
+      { id: 'role-plays', title: 'Role-plays', kind: 'Role-plays', phase: 4 }
     ],
     // Phase 4a (outline approved Nov 29): one deck per CIPM domain (Body of Knowledge v4.2.0), the breach clock, then the
     // chair and privacy and AI.
@@ -56,17 +62,14 @@ module.exports = {
       { id: 'chair', title: 'The Chief Privacy Officer in the C-suite', kind: 'Deck', deck: 'pch1', phase: 4 },
       { id: 'ai', title: 'Privacy and AI', kind: 'Deck', deck: 'pai1', phase: 4 },
       // Phase 4b (decision 4A): the CIPM-shaped timed mock on the held-out pool.
-      { id: 'mock', title: 'CIPM-shaped timed mock (90 questions, 2.5 h)', kind: 'Mock exam', route: '#mock-privacy', phase: 4 }
+      { id: 'mock', title: 'CIPM-shaped timed mock (90 questions, 2.5 h)', kind: 'Mock exam', route: '#mock-privacy', phase: 4 },
+      // Phase 4c (decision 5, Nov 30): this chair's Craft packets and role-plays.
+      { id: 'cases', title: 'Craft packets', kind: 'Craft packets', phase: 4 },
+      { id: 'role-plays', title: 'Role-plays', kind: 'Role-plays', phase: 4 }
     ]
   },
   // Planned topics shown on a lane screen until they are built. Text only: no link ids. From the plan's lanes and phases
   // (Read, claude/risk-governance-app-plan.md). Phase 1 is built (sections above).
-  planned: {
-    'chief-risk-officer': [],
-    'chief-compliance-officer': [],
-    'chief-privacy-officer': [
-      { title: 'Craft packets and role-plays', kind: 'Practice', phase: 4 }
-    ]
-  },
+  planned: { 'chief-risk-officer': [], 'chief-compliance-officer': [], 'chief-privacy-officer': [] },
   exam: {}
 };

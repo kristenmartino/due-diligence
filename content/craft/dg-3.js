@@ -1,0 +1,17 @@
+// Craft packet DG-3 (study-kit loadCraft), Phase 4c, outline approved by Kristen Nov 29, 2026. Markdown source
+// craft-src/dg-3-investigation-plan.md; numbers from math/num/dg3.js. Tidewater Freight, Marlow Maritime Services,
+// Halvorsen Shipping and their people are fictional. Study material, not legal advice. Draft.
+'use strict';
+const FACTS = 'Every figure used traces to the packet or is labelled an assumption';
+module.exports = { id: 'DG-3', file: 'dg-3-investigation-plan.md', status: 'Draft', lane: 'chief-compliance-officer', section: 'cases', levels: ['director', 'vp', 'c-level'],
+  kind: 'Investigation case', title: 'An investigation plan after a hotline report', role: 'Chief Compliance Officer',
+  stages: [
+    { id: 'DG-3.1', level: 'director', title: 'Triage the report', parts: [1], model: ['Stage 1', 'Intake'], lessons: ['inv1-1', 'inv1-3', 'reg1-2'],
+      checklist: ['Sends the acknowledgment now: day {{dg3.ackDays}} under the Directive is {{dg3.ackLeft}} days away', 'Rates the report high severity and has counsel, usually outside counsel reporting to the audit committee, direct the investigation', 'Takes the regional VP of Sales out of the investigation and out of approving payments to the agent', 'Issues a written legal hold to the {{dg3.custodians}} custodians and data stewards and suspends auto-delete', 'Holds the {{dg3.pending|$}} of approved invoices pending review', 'Keeps the reporter\'s identity from the Rotterdam office manager', FACTS] },
+    { id: 'DG-3.2', level: 'vp', title: 'Correct the figures and set phase 1', parts: [2], model: ['Stage 2', 'Commission figures', 'Phase 1 scope and budget'], lessons: ['tpd1-2', 'abc1-4', 'inv1-3'],
+      checklist: ['Corrects the rate to {{dg3.rate|%1}} of the agent\'s own revenue from finance\'s {{dg3.finRate|%1}}, which counted the Halvorsen renewal', 'Sees the rate is above both the {{dg3.contractRate|%0}} contract rate and the {{dg3.cap|%0}} policy cap', 'Computes {{dg3.excess|$}} paid above contract and sees it equals the expediting lines inside the {{dg3.paid|$}}, a pattern to trace', 'Names the red flags: pay above the contracted commission, vague services, a third-country account', 'Writes the phase 1 scope down, with {{dg3.interviews}} interviews for the {{dg3.custodians}} custodians, and says how it widens', 'Sets a budget of {{dg3.budget|$}} with a reserve', FACTS] },
+    { id: 'DG-3.3', level: 'vp', title: 'Timeline, disclosure clock and the reporter', parts: [3], model: ['Stage 3', 'Disclosure clock'], lessons: ['abc1-5', 'inv1-2', 'inv1-5'],
+      checklist: ['Counts the {{dg3.vsdDays}} days from the report: the window closes on day {{dg3.trueEnd}}, {{dg3.trueLeft}} days from today', 'Says the draft\'s day {{dg3.draftEnd}} adds {{dg3.overstate}} days that do not exist', 'Sets phase 1 findings by day {{dg3.findDay}}, leaving {{dg3.decideGap}} days for the board and counsel', 'Leaves the disclosure decision with the board and counsel', 'Plans feedback to the reporter within three months of the acknowledgment', 'Plans a retaliation watch on reviews, pay and assignments', FACTS] },
+    { id: 'DG-3.4', level: 'c-level', title: 'Note to the audit committee chair', parts: [4], model: ['Stage 4'], lessons: ['gcc1-2', 'inv1-5'],
+      checklist: ['States the allegation', 'Gives the corrected rate and the {{dg3.excess|$}} above contract', 'Says who investigates and to whom they report', 'Gives the findings date and the disclosure window', 'Asks for a private session', 'Fits in three sentences', FACTS] }
+  ] };

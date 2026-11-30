@@ -47,6 +47,14 @@ Risk, compliance and privacy leadership study app: the Chief Risk Officer, Gener
 - The mock (`#mock-privacy`, section `chief-privacy-officer-mock`): two halves of 45 questions and 75 minutes, a break of up to 15 minutes between them, after which the first half locks; flags and a review screen per half; results by domain, with IAPP's 100–500 scale noted and no conversion. Saved in `mock` (run, last).
 - Blind check record: `docs/blind-check-phase4b.md`.
 
+## Content (Phase 4c, Draft): Craft packets and role-plays
+- Same approved outline (decision 5, approved Nov 30): each packet and role-play sits in its own chair's lane, in sections `<lane>-cases` and `<lane>-role-plays`.
+- Craft packets (`content/craft/dg-N.js`, `craft-src/dg-N-*.md`): DG-1 first 90 days as Chief Risk Officer; DG-2 a risk appetite statement for the board (both Chief Risk Officer); DG-3 an investigation plan after a hotline report (compliance); DG-4 a privacy impact assessment for a new AI feature; DG-5 a breach notification decision memo (both Chief Privacy Officer). Routes `#packet-dg-1`.
+- Role-plays (`content/roleplay/dgl-N.js`): DGL-1 the CEO wants to launch with an open compliance finding; DGL-4 a regulator's examiner asks about a control failure (both compliance); DGL-2 a business-unit head disputes a risk rating (Chief Risk Officer); DGL-3 a marketing leader wants to reuse customer data (Chief Privacy Officer). Routes `#rp-dgl-1`.
+- Numbers: per-item files `math/num/<group>.js` with Python twins `math/num/<group>.py` (groups dg1..dg5, dl1..dl4), merged by `math/numbers.js` and `math/numbers.py`.
+- Validated by study-kit's `loadCraft` and `validateSims`. Tidewater Freight throughout.
+- Blind check record: `docs/blind-check-phase4c.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html

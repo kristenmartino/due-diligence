@@ -98,6 +98,8 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await page.keyboard.press('Escape');
     await page.goto(URL + '#craft'); await page.waitForTimeout(150); await fit(page, tag + ' craft list');
     await page.goto(URL + '#sims'); await page.waitForTimeout(150); await fit(page, tag + ' sims list');
+    for (const p of BANK.craft) { await page.goto(URL + '#packet-' + p.id.toLowerCase()); await page.waitForTimeout(150); await fit(page, tag + ' packet ' + p.id); }
+    for (const r of BANK.roleplays) { await page.goto(URL + '#rp-' + r.id.toLowerCase()); await page.waitForTimeout(150); await fit(page, tag + ' role-play ' + r.id); }
     for (const d of BANK.decks) {
       await go(page, '#deck-' + d.id, '.itemrow'); await fit(page, tag + ' deck ' + d.id);
       await go(page, '#cards-' + d.id, '.flash'); await act(page, 'card-flip'); await fit(page, tag + ' cards ' + d.id);
@@ -138,14 +140,14 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     const text = await page.locator('main').textContent();
     ok(!/\b(CDO|CRO|CPO|CCO)\b/.test(text.replace(/\((CDO|CRO|CPO|CCO)\)/g, '')), 'no bare colliding acronyms on the home screen');
     await page.goto(URL + '#lane-chief-privacy-officer'); await page.waitForSelector('.secrow');
-    ok(await page.locator('.planrow').count() === 1, 'the privacy lane lists the packets as planned');
+    ok(await page.locator('.planrow').count() === 0, 'the privacy lane has nothing left in Planned');
     await page.goto(URL); await page.waitForSelector('.lanebtn');
     await act(page, 'lane', 'chief-risk-officer'); await page.waitForSelector('.secrow');
     ok(/#lane-chief-risk-officer$/.test(page.url()), 'opening the Chief Risk Officer lane sets #lane-chief-risk-officer');
     ok(await page.locator('.planrow').count() === BANK.planned['chief-risk-officer'].length, 'planned topics listed (' + BANK.planned['chief-risk-officer'].length + ')');
     const secIds = l => (BANK.sections[l] || []).map(x => l + '-' + x.id).join();
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-risk-officer') && /chief-risk-officer-mitigation-sim,/.test(secIds('chief-risk-officer')), 'Chief Risk Officer sections and ids: ' + secIds('chief-risk-officer'));
-    ok(BANK.decks.length === 0 || secIds('chief-risk-officer') === 'chief-risk-officer-appetite,chief-risk-officer-mitigation-sim,chief-risk-officer-transfer,chief-risk-officer-scenarios,chief-risk-officer-resilience,chief-risk-officer-emerging,chief-risk-officer-culture,chief-risk-officer-c-suite', 'Phase 2: the risk lane holds the appetite deck, the sim and the six Phase 2 decks in order');
+    ok(BANK.decks.length === 0 || secIds('chief-risk-officer') === 'chief-risk-officer-appetite,chief-risk-officer-mitigation-sim,chief-risk-officer-transfer,chief-risk-officer-scenarios,chief-risk-officer-resilience,chief-risk-officer-emerging,chief-risk-officer-culture,chief-risk-officer-c-suite,chief-risk-officer-cases,chief-risk-officer-role-plays', 'Phase 2: the risk lane holds the appetite deck, the sim and the six Phase 2 decks in order');
     ok(await page.locator('a.itemrow[href="#run-dgn-1"]').count() === 1, 'the lane lists the risk sim');
     ok(await page.locator('.planrow .soon').evaluateAll(r => r.every(x => !/Phase 1$/.test(x.textContent))), 'no Phase 1 row left in Planned');
     for (const d of BANK.decks) ok(await page.locator('a.itemrow[href="#deck-' + d.id + '"]').count() === (d.lane === 'chief-risk-officer' ? 1 : 0), 'the lane lists the decks of its own lane (' + d.id + ')');
@@ -180,13 +182,22 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await act(page, 'home'); await page.waitForSelector('.lanebtn');
     ok(/last visited/.test(await page.locator('.lanebtn[data-id="chief-risk-officer"]').textContent()), 'home marks the last lane');
     ok(/Saved on this device/.test(await page.locator('#prefs-saved').textContent()), 'save line without Claude');
-    ok(BANK.craft.length === 0 && BANK.runs.length === 0 && BANK.roleplays.length === 0, 'Phase 1: no Craft packets or role-plays yet');
+    ok(BANK.craft.map(p => p.id).join() === 'DG-1,DG-2,DG-3,DG-4,DG-5' && BANK.roleplays.map(r => r.id).join() === 'DGL-1,DGL-2,DGL-3,DGL-4' && BANK.runs.length === 0, 'Phase 4c: packets DG-1..5 and role-plays DGL-1..4');
+    const where = { 'chief-risk-officer': [['DG-1', 'DG-2'], ['DGL-2']], 'chief-compliance-officer': [['DG-3'], ['DGL-1', 'DGL-4']], 'chief-privacy-officer': [['DG-4', 'DG-5'], ['DGL-3']] };
+    for (const ln in where) {
+      await go(page, '#lane-' + ln, '.secrow');
+      const rows = async sec => (await page.locator('#' + ln + '-' + sec + ' a.itemrow').evaluateAll(a => a.map(x => x.getAttribute('href')))).join();
+      ok(await rows('cases') === where[ln][0].map(id => '#packet-' + id.toLowerCase()).join(), ln + ' lists its Craft packets ' + await rows('cases'));
+      ok(await rows('role-plays') === where[ln][1].map(id => '#rp-' + id.toLowerCase()).join(), ln + ' lists its role-plays ' + await rows('role-plays'));
+    }
+    for (const p of BANK.craft) { await page.goto(URL + '#packet-' + p.id.toLowerCase()); await page.waitForTimeout(250); ok((await page.locator('main').textContent()).indexOf(p.title) !== -1 && !BARE(await page.locator('main').textContent()), 'packet route opens ' + p.id + ', no bare acronym'); }
+    for (const r of BANK.roleplays) { await page.goto(URL + '#rp-' + r.id.toLowerCase()); await page.waitForTimeout(250); ok((await page.locator('main').textContent()).indexOf(r.title) !== -1 && !BARE(await page.locator('main').textContent()), 'role-play route opens ' + r.id + ', no bare acronym'); }
     await go(page, '#lane-chief-compliance-officer', '.secrow');
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-compliance-officer'), 'Chief Compliance Officer sections and ids: ' + (secIds('chief-compliance-officer') || 'none until the decks are switched on'));
-    ok(BANK.decks.length === 0 || secIds('chief-compliance-officer') === ['program', 'program-sim', 'policies', 'investigations', 'third-parties', 'anti-bribery', 'regulators', 'c-suite'].map(x => 'chief-compliance-officer-' + x).join(), 'Phase 3: the compliance lane holds the program deck, the sim and the six Phase 3 decks in order');
+    ok(BANK.decks.length === 0 || secIds('chief-compliance-officer') === ['program', 'program-sim', 'policies', 'investigations', 'third-parties', 'anti-bribery', 'regulators', 'c-suite', 'cases', 'role-plays'].map(x => 'chief-compliance-officer-' + x).join(), 'Phase 3: the compliance lane holds the program deck, the sim and the six Phase 3 decks in order');
     ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the compliance lane');
     await go(page, '#lane-chief-privacy-officer', '.secrow');
-    ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-privacy-officer') && secIds('chief-privacy-officer') === ['framework', 'governance', 'assessing', 'protecting', 'sustaining', 'responding', 'breach-sim', 'chair', 'ai', 'mock'].map(x => 'chief-privacy-officer-' + x).join(), 'Phase 4b: the privacy lane sections and ids');
+    ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-privacy-officer') && secIds('chief-privacy-officer') === ['framework', 'governance', 'assessing', 'protecting', 'sustaining', 'responding', 'breach-sim', 'chair', 'ai', 'mock', 'cases', 'role-plays'].map(x => 'chief-privacy-officer-' + x).join(), 'Phase 4b: the privacy lane sections and ids');
     ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the privacy lane');
     ok(BANK.kitVersion === 'v0.2.3', 'study-kit pinned to v0.2.3');
     ok(BANK.prefix.craft === 'DG' && BANK.prefix.run === 'DGN' && BANK.prefix.rp === 'DGL', 'id prefixes DG, DGN, DGL');

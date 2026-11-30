@@ -1,0 +1,17 @@
+// Craft packet DG-2 (study-kit loadCraft), Phase 4c, outline approved by Kristen Nov 29, 2026. Chief Risk Officer lane.
+// Markdown source craft-src/dg-2-appetite-statement.md; numbers from math/num/dg2.js. Tidewater Freight and its people are
+// fictional. Draft until Kristen reviews.
+'use strict';
+const FACTS = 'Every figure used traces to the packet or is labelled an assumption';
+module.exports = { id: 'DG-2', file: 'dg-2-appetite-statement.md', status: 'Draft', lane: 'chief-risk-officer', section: 'cases', levels: ['vp', 'c-level'],
+  kind: 'Board case', title: 'A risk appetite statement for the board', role: 'Chief Risk Officer',
+  stages: [
+    { id: 'DG-2.1', level: 'vp', title: 'Test the draft line by line', parts: [1], model: ['Stage 1', 'Line by line'], lessons: ['rap1-2', 'rap1-5'],
+      checklist: ['Finds {{dg2.noMeasure}} of {{dg2.lines}} lines with no measure: growth and compliance', 'Says "zero tolerance" claims full compliance against {{dg2.citations}} citations last year', 'Notes the {{dg2.noTrigger}} lines with limits have no amber level and no owner', 'Notes no line says whether it covers inherent or residual risk', 'Calls limits set at today\'s level a re-baseline', 'Sends the statement to the full board for approval', FACTS] },
+    { id: 'DG-2.2', level: 'vp', title: 'Check the numbers behind the limits', parts: [2], model: ['Stage 2', 'The numbers'], lessons: ['rap1-2', 'sst1-4', 'rap1-5'],
+      checklist: ['Recomputes capacity at {{dg2.cap|$m}} under the June covenant of {{dg2.cov|x1}}, against the draft\'s {{dg2.draftCap|$m}} from the old {{dg2.oldCov|x1}}', 'Says the {{dg2.draftTol|$m}} limit is {{dg2.tolShare|%0}} of real capacity', 'Corrects the crash rate to {{dg2.rate|2}} per million fleet miles from {{dg2.draftRate|2}}, which added owner-operator miles without their crashes', 'Finds the second quarter, {{dg2.r2|2}}, above the draft\'s own limit of {{dg2.crashLimit|1}}', 'Finds the largest customer above {{dg2.custLimit|%0}} in all {{dg2.qOutside}} quarters, {{dg2.bigShare|%0}} for the year', 'Notes the {{dg2.restoreTest}}-hour restore against the {{dg2.restoreTarget}}-hour line', FACTS] },
+    { id: 'DG-2.3', level: 'c-level', title: 'Rewrite the statement for the board', parts: [3], model: ['Stage 3', 'Revised statement', 'Decisions for the board'], lessons: ['rap1-2', 'sst1-4', 'rap1-4'],
+      checklist: ['Gives every line a stance, a measure, an amber and a red level and an owner', 'Sets retained-loss levels inside the {{dg2.cap|$m}} capacity and leaves the levels to the board (model: {{dg2.appLimit|$m}} and {{dg2.tolLimit|$m}})', 'Shows the {{dg2.tail|$m}} 1-in-20 loss at amber and the cover for {{dg2.biPrem|$}} a year bringing it to {{dg2.tailCov|$m}}, with the premium counted against EBITDA ({{dg2.tailAll|$}} in all)', 'Puts customer concentration to the board as an open choice: a dated plan to {{dg2.custLimit|%0}} or a higher limit with the reason recorded', 'States the statement covers residual risk and how breaches are reported', 'Shows today\'s position on each line: retained loss and driver safety at amber (the second quarter alone red at {{dg2.r2|2}}), cyber at red, customer concentration above today\'s limit', FACTS] },
+    { id: 'DG-2.4', level: 'c-level', title: 'Cover note to the board', parts: [4], model: ['Stage 4'], lessons: ['rap1-6', 'sst1-5'],
+      checklist: ['Gives the corrected capacity and crash rate', 'States which lines start outside a level', 'Names the decisions the board is asked to take', 'Fits in three sentences', FACTS] }
+  ] };
