@@ -29,6 +29,12 @@ Risk, compliance and privacy leadership study app: the Chief Risk Officer, Gener
 - Links: Blast Radius rk-2 and rk-4 (orr1), bd-1 and bd-3 (sst1, crc1).
 - Blind check record: `docs/blind-check-phase2.md` (answer positions reshuffled in all eight decks after it).
 
+## Content (Phase 3, Draft): the compliance lane complete
+- Outline: `claude/due-diligence-phase3-proposal.md` (approved Nov 29).
+- Decks: `content/pol1.js` policies, training and communication; `inv1.js` investigations and speak-up; `tpd1.js` third-party due diligence; `abc1.js` anti-bribery and corruption; `reg1.js` regulators, inquiries and outside counsel; `gcc1.js` the General Counsel and Chief Compliance Officer in the C-suite. Sections `chief-compliance-officer-policies`, `-investigations`, `-third-parties`, `-anti-bribery`, `-regulators`, `-c-suite`.
+- The compliance program sim DGN-2 (`#run-dgn-2`, section `chief-compliance-officer-program-sim`): Tidewater Freight expanding abroad with sales agents; four program areas (training, monitoring, hotline, due diligence) set 0–3 for year 1 and year 2 inside $300,000 a year; three misconduct schemes. Data `data/compliance.json`, engine `math/compliance.js` (quarter-by-quarter state), twin `math/compliance.py` (every start and detection path, exact fractions); `math/check.js` compares all 14,400 in-budget plans of 65,536 on every build. Score 100 × (cost of doing nothing − total cost) ÷ (cost of doing nothing − best total cost). Saved in `cp`.
+- Blind check record: `docs/blind-check-phase3.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html
