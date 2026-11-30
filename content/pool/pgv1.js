@@ -1,0 +1,62 @@
+'use strict';
+// Held-out mock pool, pgv1 (Establishing program governance). Draft. Phase 4b. Mock only.
+module.exports = [
+  // II.A: policies and processes (pgv1-1, pgv1-2)
+  ['pgv1-1', 'II.A', 'Apply', 'A court decision changes how Tidewater Freight (a fictional company) must treat driver records under its retention policy. The policy\'s next review date is ten months away. What does the ICO expect?',
+    'Update the policy without undue delay', ['Wait for the documented review date', 'Tell staff to keep the old version for now', 'Withdraw the policy until the next review'],
+    'The ICO expects policies to be updated without undue delay when court or regulatory decisions, guidance or operations change.', ['The review date is the latest point for review; a change in law triggers an update sooner.', 'Staff would keep acting on a version the decision has overtaken.', 'Withdrawing the policy leaves staff with no direction at all.']],
+  ['pgv1-1', 'II.A', 'Analyze', 'Tidewater Freight\'s privacy policies were drafted by a junior analyst and published with no sign-off. Which ICO expectation is missing?',
+    'Review and approval by a suitably senior person', ['A translation into every language staff speak', 'A link to each policy from the external notice', 'A signed copy of each policy sent to the regulator'],
+    'The ICO expects each policy to be reviewed and approved by an appropriately senior person, within a framework endorsed by top management.', ['Translation can help staff read a policy; it does not supply approval.', 'The external notice informs the public and gives no internal approval.', 'The ICO does not expect policies to be filed with it.']],
+  ['pgv1-1', 'II.A', 'Apply', 'Tidewater Freight posts its updated policies on the intranet but cannot tell which staff have read them. What should it add?',
+    'A way to confirm that staff have read them', ['A second copy stored on the shared drive', 'A longer summary at the top of each policy', 'A public version for customers to download'],
+    'The ICO expects policies where staff can find them and a way to confirm that staff have read them.', ['A second copy still shows nothing about who read it.', 'A longer summary does not record readership.', 'Customers are not the audience for internal policies.']],
+  ['pgv1-1', 'II.A', 'Evaluate', 'Tidewater Freight collects personal data on web forms, a driver app and paper sign-in sheets at its depots. How can the program check that no collection point lacks a notice?',
+    'Keep a list of every collection point and its notice', ['Review only the web forms, since they get the most use', 'Ask drivers whether they remember seeing a notice', 'Rely on the privacy notice on the home page alone'],
+    'A policy that lists every collection point with the notice shown at each lets the program check that none is missing.', ['The driver app and paper sheets are collection points too.', 'Memory is no record of what each point shows.', 'A home page notice is not shown at the depot or in the app when data is collected.']],
+  ['pgv1-1', 'II.A', 'Analyze', 'Tidewater Freight collected consignee phone numbers to arrange deliveries. Marketing now wants to use them for sales calls. Under GDPR Article 13, what must happen first?',
+    'Give people notice of the new purpose before it starts', ['Nothing, since the numbers were collected lawfully', 'Notify the supervisory authority within 72 hours', 'Delete the numbers once the sales calls are finished'],
+    'Under Article 13 a new purpose needs notice to the people concerned before that processing starts.', ['Lawful collection for deliveries does not cover a new purpose without notice.', 'The 72-hour notice is for breaches, under Article 33.', 'Deleting afterward does nothing for the missing notice beforehand.']],
+  ['pgv1-1', 'II.A', 'Apply', 'Tidewater Freight is building its retention schedule. Which elements does each entry need? Select 2.',
+    ['A period tied to the record\'s purpose or legal duty', 'An owner and a stated, evidenced method of disposal'], ['The name of the vendor that sold the storage system', 'A note that records may be kept if they prove useful', 'The date the record type was first used at the firm'],
+    'A retention schedule sets a period for each record type tied to its purpose or legal duty, names an owner and states how disposal happens and is evidenced.', ['The storage vendor has no bearing on how long a record is kept.', 'Keeping data in case it is useful fails storage limitation, which needs a specified purpose.', 'The first-use date does not set a period or an owner.']],
+  ['pgv1-2', 'II.A', 'Apply', 'Tidewater Freight receives rights requests under several laws with different deadlines. Which deadline should its request process use?',
+    'The deadline from the strictest law in scope', ['The deadline from the law with the most users', 'The midpoint of all the deadlines in scope', 'Whatever deadline each request handler picks'],
+    'A sound process takes its deadline from the strictest law in scope, so every request meets every law.', ['The law with the most users may allow more time than a stricter one.', 'A midpoint misses the strictest deadline.', 'Handler choice gives uneven results that cannot be shown to comply.']],
+  ['pgv1-2', 'II.A', 'Analyze', 'A Tidewater Freight driver tells a dispatcher he wants a copy of his data. The dispatcher has no privacy duties. What should happen?',
+    'Route the request into the logged intake process', ['Tell the driver to write a letter to head office', 'Ignore it, since the request was not in writing', 'Have the dispatcher answer it from what he knows'],
+    'Requests that arrive through other channels, such as a driver telling a dispatcher, are routed into the same logged process.', ['Sending the driver away adds a step and may lose the request.', 'The process routes requests from other channels; a spoken request still counts.', 'The dispatcher has no privacy duties and no access to the full record.']],
+  ['pgv1-2', 'II.A', 'Evaluate', 'Tidewater Freight\'s drivers\' clinic, a HIPAA covered entity, is setting up its complaint process. Which features does the Privacy Rule require? Select 2.',
+    ['A named contact person or office for complaints', 'No retaliation against people who use their rights'], ['A fee charged for each complaint to deter misuse', 'A rule that complaints may arrive only by post', 'A review of every complaint by an outside court'],
+    'The HIPAA Privacy Rule requires a contact person or office for complaints, a complaint procedure, and no retaliation against people who use their rights.', ['A fee would deter people from using their rights.', 'The Rule asks for a procedure; limiting the channel to post is no part of it.', 'The Rule does not send complaints to a court.']],
+
+  // II.B: roles and responsibilities (pgv1-2, pgv1-3)
+  ['pgv1-2', 'II.B', 'Apply', 'A government agency asks a Tidewater Freight depot manager for a list of drivers\' home addresses. The company has no data sharing standard. What is the gap?',
+    'No named approver or checks before sharing', ['No retention period for the address records', 'No privacy notice on the depot sign-in sheet', 'No induction training for the depot manager'],
+    'A data sharing standard names who may approve sharing with a vendor, another unit or a government body, what checks come first and where the decision is recorded.', ['Retention governs how long data is kept; it names no one who may release it.', 'The sign-in sheet notice covers collection at the depot.', 'Training helps, but the missing piece is a named approver and checks.']],
+  ['pgv1-3', 'II.B', 'Analyze', 'Coastal Telematics (a fictional company) has, as its core activity, large-scale regular and systematic monitoring of drivers\' locations for fleet clients. What does the GDPR require?',
+    'It must designate a data protection officer (DPO)', ['Nothing, since it is not a public authority', 'A DPO only if it also processes health data', 'A DPO only if its parent company is based in the EU'],
+    'Article 37 requires a DPO when core activities involve regular and systematic monitoring of people on a large scale.', ['Public authority status is one trigger of three.', 'Special-category data is a separate trigger; monitoring alone is enough.', 'Article 37 sets no condition about where the parent company sits.']],
+
+  // II.C: metrics for oversight (pgv1-4)
+  ['pgv1-4', 'II.C', 'Apply', 'Which weekly report best suits Tidewater Freight\'s team that handles rights requests?',
+    'Requests due this week and overdue assessments', ['Breach trends tied to the board\'s risk appetite', 'The full text of each new state privacy law', 'Annual training completion for the company'],
+    'An operations team needs its own queue: requests due this week and overdue assessments.', ['Trends tied to appetite are a board view.', 'Law text is input to law monitoring and gives the team no queue to work.', 'Company-wide annual completion does not guide this week\'s work.']],
+  ['pgv1-4', 'II.C', 'Analyze', 'Tidewater Freight\'s oversight group sees a metric called "privacy health" with no owner, no source and no target. What should each metric carry?',
+    'A stated purpose, owner, source and target', ['A color chosen by the person presenting it', 'A comparison with a rival\'s published figure', 'A one-word name that fits a dashboard tile'],
+    'Each metric has a stated purpose, an owner, a source and a target.', ['A color picked by the presenter has no defined meaning.', 'A rival\'s figure says nothing about this program\'s own target.', 'A short name does not define what the metric measures or who owns it.']],
+  ['pgv1-4', 'II.C', 'Evaluate', 'Tidewater Freight\'s dashboard shows access requests completed on time below target for three quarters in a row. What does the ICO expect?',
+    'An improvement plan for the measure below target', ['Lower the target until the measure can meet it', 'Drop the measure from the senior dashboard', 'Report only the quarters that met the target'],
+    'The ICO expects improvement plans wherever a measure falls below target, discussed at oversight and operational groups.', ['Moving the target hides the problem.', 'Removing the measure hides it from the people who oversee it.', 'Selective reporting misleads senior management.']],
+  ['pgv1-4', 'II.C', 'Apply', 'Tidewater Freight operates in several U.S. states while new state privacy laws keep passing. How should the program monitor law change?',
+    'A named owner per jurisdiction logs each change', ['Check every law once a year at budget planning time', 'Wait until a regulator writes to the company', 'Ask each customer which laws they follow'],
+    'A named owner watches each jurisdiction in scope and logs changes with their effective dates and the policy each one touches.', ['A yearly check can miss laws that take effect between checks.', 'Waiting for a regulator means learning of a law through enforcement.', 'Customers\' laws are not the company\'s own register of duties.']],
+
+  // II.D: training and awareness (pgv1-5)
+  ['pgv1-5', 'II.D', 'Apply', 'A Tidewater Freight analyst misses the refresher training deadline after several reminders. What does the ICO\'s training toolkit expect?',
+    'Remove access until the refresher is done', ['Mark the course done to keep records clean', 'Wait until next year\'s refresher cycle', 'Let a colleague take the test on their behalf'],
+    'The ICO expects a completion timeframe, reminders, and removal of access when refreshers are not completed in time.', ['False records defeat completion tracking.', 'Waiting a year leaves an untrained person with access.', 'A proxy test gives no assurance about the analyst.']],
+  ['pgv1-5', 'II.D', 'Evaluate', 'Tidewater Freight\'s training completion is high, yet lost-manifest incidents among drivers have not fallen. What does this suggest?',
+    'Reach is good; target drivers\' content and track incidents', ['The program works, since completion is high', 'Stop training drivers, since it has no effect', 'Make the general course longer and require it of all staff'],
+    'Completion rates show reach; incident data show whether behavior changed. Targeted content for drivers addresses the lost-manifest problem.', ['Completion shows reach only; the incident data show no change in behavior.', 'Dropping training removes the means to change behavior.', 'A longer general course does not target what drivers need.']],
+];

@@ -17,6 +17,17 @@ __KIT_CSS__
 .lanebtn .bl { color: var(--muted); font-size: 14px; line-height: 1.35; }
 .lanebtn .st { font-family: var(--f-mono); font-size: 12px; color: var(--marker); font-weight: 600; }
 .lanebtn:disabled .st { color: var(--muted); }
+.timer { font-variant-numeric: tabular-nums; font-weight: 700; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.mgrid button { min-height: 44px; border: 1px solid var(--rule); border-radius: 8px; background: var(--sheet); color: var(--ink); font-size: 13px; cursor: pointer; padding: 0; font-variant-numeric: tabular-nums; }
+.mgrid button.ans { background: var(--sunk); }
+.mgrid button.flg { border: 2px solid var(--warn, var(--bad)); }
+.mgrid button.cur { outline: 2px solid var(--marker); outline-offset: 1px; }
+.miss.mk summary { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; min-height: 44px; }
+.mopts { margin: 8px 0; padding-left: 22px; display: grid; gap: 4px; }
+.mopts .is-right { font-weight: 600; }
+.mopts .is-wrong { text-decoration: line-through; text-decoration-thickness: 1px; }
+.miss .why { margin: 6px 0; }
 .secrow { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .secrow:last-child { border-bottom: 0; }
 .secrow .top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
@@ -91,7 +102,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
   let SCREEN = 'home', VIEW = {}, SAMPLE = null;
 
   // ---- stores (study-kit's save helper): prefs, deck progress, the risk sim. One document each under data/users/<uid>/.
-  const status = () => { for (const [id, st] of [['prefs-saved', prefs], ['deck-saved', decks], ['rk-saved', rk], ['cp-saved', cp], ['br-saved', br]]) { const el = document.getElementById(id); if (el && st) el.textContent = st.statusText(); } };
+  const status = () => { for (const [id, st] of [['prefs-saved', prefs], ['deck-saved', decks], ['rk-saved', rk], ['cp-saved', cp], ['br-saved', br], ['mock-saved', mock]]) { const el = document.getElementById(id); if (el && st) el.textContent = st.statusText(); } };
   const keep = ok => x => { const o = {}; if (!x || typeof x !== 'object') return o; for (const k in x) if (ok(k) && x[k] && typeof x[k] === 'object' && typeof x[k].ts === 'number') o[k] = JSON.parse(JSON.stringify(x[k])); return o; };
   const prefs = K.save.createStore({ localKey: APP + ':prefs:v1', doc: 'prefs', field: 'prefs', normalize: keep(k => k === 'lane' || k === 'levels'),
     onRemote() { if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
@@ -106,7 +117,10 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
   // Breach response clock: the plan being built ('draft'), the last submitted plan ('last'), the best score ('best').
   const br = K.save.createStore({ localKey: APP + ':br:v1', doc: 'br', field: 'br', normalize: keep(k => /^(draft|last|best)$/.test(k)),
     onRemote() { if (SCREEN === 'br' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
-  prefs.loadLocal(); decks.loadLocal(); rk.loadLocal(); cp.loadLocal(); br.loadLocal();
+  // Timed mock: the run in progress ('run') and the last result ('last').
+  const mock = K.save.createStore({ localKey: APP + ':mock:v1', doc: 'mock', field: 'mock', normalize: keep(k => /^(run|last)$/.test(k)),
+    onRemote() { if (SCREEN === 'mock' || SCREEN === 'lane') host.keepScroll(); }, onStatus: () => status() });
+  prefs.loadLocal(); decks.loadLocal(); rk.loadLocal(); cp.loadLocal(); br.loadLocal(); mock.loadLocal();
 
   // ---- theme (this device only)
   const THEME_KEY = APP + ':theme';
@@ -205,6 +219,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
           return '<div class="secrow" id="' + esc(l.id + '-' + s.id) + '"><div class="top"><b>' + esc(s.title) + '</b><span class="k">' + esc(s.kind) + '</span></div><div class="items">' +
             (d ? itemRow('#deck-' + d.id, d.title + ' deck', vis(d.lessons).length + ' lessons at your levels · ' + st.right + ' of ' + st.n + ' right', 'Draft')
               : simOn ? itemRow(s.route, sim.B.title, sim.meta(), sim.B.status, sim.B.levels)
+              : s.kind === 'Mock exam' ? itemRow(MOCK.route, MOCK.title, mockMeta(), MOCK.status)
               : (extraItems(l.id, s.id) || hiddenNote(1))) + '</div></div>'; }).join('') + '</div></section>' : '') +
       (plan.length ? '<section aria-labelledby="pl-h"><div class="section-h"><h2 id="pl-h">Planned</h2><span class="hint">Not built yet</span></div><div class="card" style="padding-block:4px">' +
         plan.map(p => '<div class="secrow planrow"><div class="top"><b>' + esc(p.title) + '</b><span class="soon">Phase ' + p.phase + '</span></div><span class="k">' + esc(p.kind) + '</span></div>').join('') + '</div></section>' : '') +
@@ -409,6 +424,138 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       '<article class="card prose" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:18px">What the numbers say</h2>' + BRB.lesson.map(t => '<p>' + esc(t) + '</p>').join('') + readNext(BRB) + '</article>' +
       '<div class="row"><button class="btn btn-primary" data-act="br-again">Try another response</button><a class="btn" href="#lane-' + esc(simBack('#run-dgn-3')) + '">Back to the lane</a></div>' + foot() + '</main>';
   }
+
+  // ---- Timed mock (#mock-privacy; Phase 4b, decision 4A approved Nov 29). Adapted from Run Rate's timed mock (which came
+  // from Throughput's). Two halves of 45 questions and 75 minutes; a break of up to 15 minutes between them, after which
+  // the first half locks. Multi-select questions take exactly two picks and score all or nothing. The clock runs from the
+  // stored start time, so it survives a reload and another device; a tick only repaints the clock and never writes.
+  const MOCK = BANK.mock, POOLQ = {};
+  Object.values(MOCK.pool || {}).forEach(l => l.forEach(q => { POOLQ[q.id] = q; }));
+  const MQ = id => POOLQ[id];
+  const HALF = MOCK.total / 2, HALF_MS = MOCK.minutes * 60000 / 2, BREAK_MS = MOCK.breakMin * 60000;
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const drawMock = () => shuffle([].concat(...MOCK.order.map(id => (MOCK.pool[id] || []).map(q => q.id))));
+  const isRight = (q, p) => q.multi ? Array.isArray(p) && p.length === 2 && p.slice().sort().join() === q.answer.slice().sort().join() : p === q.answer;
+  const answered = p => Array.isArray(p) ? p.length > 0 : p !== undefined;
+  const runOf = () => { const v = mock.get('run'); return v && !v.done && Array.isArray(v.ids) ? JSON.parse(JSON.stringify(v)) : undefined; };
+  const mrun = () => runOf(), mlast = () => mock.get('last');
+  const putRun = r => { r.ts = Date.now(); mock.put('run', r); };
+  const msLeft = r => HALF_MS - ((r.pausedAt || Date.now()) - r.start - (r.pausedMs || 0));
+  const breakLeft = r => BREAK_MS - (Date.now() - r.breakAt);
+  const halfRange = r => r.half === 1 ? [0, HALF] : [HALF, MOCK.total];
+  const clock = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000); return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const mpct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+  const secTitle = id => { const s = (SECTIONS[MOCK.lane] || []).find(x => x.deck === id); return s ? s.title : id; };
+  const letters = a => (Array.isArray(a) ? a : [a]).map(j => 'ABCDE'[j]).join(' and ');
+  function mockMeta() { const r = mrun(), last = mlast();
+    return r ? 'In progress · half ' + r.half + (r.onBreak ? ' · on the break' : ' · ' + clock(msLeft(r)) + ' left') + ' · ' + r.ids.filter(id => answered(r.picks[id])).length + ' of ' + r.ids.length + ' answered'
+      : MOCK.total + ' questions · ' + MOCK.dur + (last && last.total ? ' · last: ' + last.right + ' of ' + last.total + ' (' + mpct(last.right, last.total) + ')' : ''); }
+  function endHalf(r) {
+    const used = Math.min(HALF_MS, (r.pausedAt || Date.now()) - r.start - (r.pausedMs || 0));
+    if (r.half === 1) { r.used1 = used; r.onBreak = true; r.breakAt = Date.now(); r.pausedAt = 0; putRun(r); VIEW.review = false; host.go('mock', {}); return; }
+    r.used2 = used; finishMock(r);
+  }
+  function startHalf2(r) { r.half = 2; r.onBreak = false; r.start = Date.now(); r.pausedMs = 0; r.pausedAt = 0; r.i = HALF; putRun(r); VIEW.review = false; host.go('mock', {}); }
+  function finishMock(r) {
+    const by = {}; MOCK.order.forEach(id => { by[id] = [0, 0]; });
+    r.ids.forEach(id => { const q = MQ(id); if (!q || !by[q.deck]) return; by[q.deck][1]++; if (isRight(q, r.picks[id])) by[q.deck][0]++; });
+    const right = r.ids.filter(id => MQ(id) && isRight(MQ(id), r.picks[id])).length;
+    mock.put('last', { ts: Date.now(), total: r.ids.length, right, by, ids: r.ids, picks: r.picks, flags: r.flags, usedMs: (r.used1 || 0) + (r.used2 || 0), timedOut: msLeft(r) <= 0 });
+    mock.put('run', { ts: Date.now(), done: true });
+    host.go('mock', { results: true });
+  }
+  let TICK = null;
+  function tick() {
+    clearInterval(TICK); TICK = null;
+    if (SCREEN !== 'mock') return;
+    TICK = setInterval(() => {
+      const r = mrun(), el = document.getElementById('mock-clock');
+      if (SCREEN !== 'mock' || !r) { clearInterval(TICK); TICK = null; return; }
+      const left = r.onBreak ? breakLeft(r) : msLeft(r);
+      if (left <= 0) { clearInterval(TICK); TICK = null; if (r.onBreak) startHalf2(r); else endHalf(r); return; }
+      if (el) { el.textContent = clock(left); el.classList.toggle('low', !r.onBreak && left < 15 * 60000); }
+    }, 1000);
+  }
+  function renderMock() {
+    const r = mrun();
+    if (r && r.onBreak) return breakLeft(r) <= 0 ? startHalf2(r) : renderMockBreak(r);
+    if (r && msLeft(r) <= 0) return endHalf(r);
+    if (r) return VIEW.review ? renderMockReview(r) : renderMockQuestion(r);
+    const last = mlast();
+    if (VIEW.results && last && last.total) return renderMockResults(last);
+    app.innerHTML = host.header(MOCK.title, 'lane', MOCK.lane, 'Back to the ' + MOCK.laneShort + ' lane', 'Draft') + '<main class="wrap" style="display:grid;gap:12px">' +
+      '<section class="card prose" style="display:grid;gap:10px"><div class="row"><span class="cchip draft">Draft</span><span class="lvchip">' + esc(MOCK.exam) + ' · ' + MOCK.total + ' questions · ' + MOCK.dur + '</span></div>' +
+      '<p>' + esc(MOCK.intro) + '</p>' +
+      '<div class="scroll"><table class="t" id="mock-draw"><thead><tr><th>Domain</th><th>Questions</th></tr></thead><tbody>' + MOCK.order.map(id => '<tr><td>' + esc(secTitle(id)) + '</td><td>' + MOCK.draw[id] + '</td></tr>').join('') + '</tbody></table></div>' +
+      '<p id="mock-halves">' + esc(MOCK.halvesNote) + '</p><p id="mock-multi">' + esc(MOCK.multiNote) + '</p>' +
+      '<p>The clock keeps running if you close the page and comes back with your answers, on this device or, when saved to your account, another one. You can flag questions and see the half on a review screen. When a half\'s clock reaches 0:00:00, the half ends by itself.</p>' +
+      '<p class="note" id="mock-scoring">' + esc(MOCK.scoring) + '</p>' +
+      '<button class="tog" data-act="mock-pause-opt" aria-pressed="' + !!VIEW.allowPause + '">Allow pausing (the real exam does not)</button>' +
+      '<div class="row"><button class="btn btn-primary" data-act="mock-start">Start the mock</button>' + (last && last.total ? '<button class="btn" data-act="mock-last">Last result</button>' : '') + '</div>' +
+      '<h3 class="k">Sources</h3><ul class="src">' + MOCK.sources.map(x => '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a> <span class="lvchip">' + esc(x[2]) + '</span></li>').join('') + '</ul>' +
+      '<p class="note" id="mock-saved">' + esc(mock.statusText()) + '</p></section>' + foot() + '</main>';
+  }
+  function renderMockBreak(r) {
+    app.innerHTML = '<div class="playtop"><div class="wrap"><span></span><h1 class="ttl">Break</h1><span class="meta"><span class="timer" id="mock-clock" role="timer" aria-label="Break time left">' + clock(breakLeft(r)) + '</span></span></div></div>' +
+      '<main class="wrap" style="display:grid;gap:12px"><section class="card" style="display:grid;gap:10px" id="mock-break"><h2 class="ttl" style="font-size:20px">First half done</h2>' +
+      '<p>You answered ' + r.ids.slice(0, HALF).filter(id => answered(r.picks[id])).length + ' of ' + HALF + ' questions in the first half. Those answers are now locked.</p>' +
+      '<p class="note">Take up to ' + MOCK.breakMin + ' minutes. The second half starts by itself when the break ends.</p>' +
+      '<div class="row"><button class="btn btn-primary" data-act="mock-half2">Start the second half</button></div><p class="note" id="mock-saved">' + esc(mock.statusText()) + '</p></section>' + foot() + '</main>';
+    tick();
+  }
+  function mockTop(r) {
+    return '<div class="playtop"><div class="wrap"><button class="iconbtn" data-act="mock-review" aria-label="Review this half">' + X + '</button><h1 class="ttl">Half ' + r.half + ' · ' + (r.i + 1) + ' of ' + r.ids.length + '</h1>' +
+      '<span class="meta"><span class="timer' + (msLeft(r) < 15 * 60000 ? ' low' : '') + '" id="mock-clock" role="timer" aria-label="Time left in this half">' + clock(msLeft(r)) + '</span></span></div></div>';
+  }
+  function renderMockQuestion(r) {
+    const [lo, hi] = halfRange(r); if (r.i < lo || r.i >= hi) { r.i = lo; putRun(r); }
+    const id = r.ids[r.i], q = MQ(id), pick = r.picks[id], flagged = !!r.flags[id], last = r.i + 1 === hi;
+    if (r.pausedAt) {
+      app.innerHTML = mockTop(r) + '<main class="wrap" style="display:grid;gap:12px"><section class="card" style="display:grid;gap:10px"><h2 class="ttl" style="font-size:20px">Paused</h2><p class="note">The clock is stopped and the question is hidden.</p>' +
+        '<div class="row"><button class="btn btn-primary" data-act="mock-resume">Resume</button></div></section></main>';
+      return tick();
+    }
+    const on = j => q.multi ? Array.isArray(pick) && pick.indexOf(j) !== -1 : pick === j;
+    app.innerHTML = mockTop(r) + '<main class="wrap" style="display:grid;gap:12px">' +
+      '<section class="card" style="display:grid;gap:10px" id="mq"><div class="row"><span class="qid">' + (r.i + 1) + '</span>' + (q.multi ? '<span class="lvchip" id="mq-multi">Select 2</span>' : '') + (flagged ? '<span class="cchip draft">Flagged</span>' : '') + '</div><p class="stem">' + esc(q.stem) + '</p>' +
+      '<div class="opts" role="' + (q.multi ? 'group' : 'radiogroup') + '" aria-label="Options">' + q.options.map((o, j) => '<button class="opt' + (on(j) ? ' is-picked' : '') + '" role="' + (q.multi ? 'checkbox' : 'radio') + '" aria-checked="' + on(j) + '" data-act="mock-pick" data-id="' + esc(id) + '" data-j="' + j + '"><span class="key" aria-hidden="true">' + 'ABCDE'[j] + '</span><span>' + esc(o) + '</span></button>').join('') + '</div>' +
+      (q.multi ? '<p class="note" id="mq-count">' + (Array.isArray(pick) ? pick.length : 0) + ' of 2 selected</p>' : '') + '</section>' +
+      '<div class="row"><button class="btn" data-act="mock-go" data-id="' + (r.i - 1) + '"' + (r.i === lo ? ' disabled' : '') + '>Previous</button>' +
+      (!last ? '<button class="btn btn-primary" data-act="mock-go" data-id="' + (r.i + 1) + '">Next</button>' : '<button class="btn btn-primary" data-act="mock-review">Review this half</button>') +
+      '<button class="tog" data-act="mock-flag" aria-pressed="' + flagged + '">Flag</button></div>' +
+      '<div class="row"><button class="btn btn-quiet" data-act="mock-review">Review this half (' + r.ids.slice(lo, hi).filter(x => answered(r.picks[x])).length + ' of ' + (hi - lo) + ' answered)</button>' + (r.allowPause ? '<button class="btn btn-quiet" data-act="mock-pause">Pause</button>' : '') + '</div>' +
+      '<p class="note" id="mock-saved">' + esc(mock.statusText()) + '</p></main>';
+    tick();
+  }
+  function renderMockReview(r) {
+    const [lo, hi] = halfRange(r), ids = r.ids.slice(lo, hi), done = ids.filter(id => answered(r.picks[id])).length, flagged = ids.filter(id => r.flags[id]).length;
+    const show = ids.map((id, k) => [id, lo + k]).filter(([id]) => !VIEW.flaggedOnly || r.flags[id]);
+    app.innerHTML = '<div class="playtop"><div class="wrap"><button class="iconbtn" data-act="mock-go" data-id="' + r.i + '" aria-label="Back to the question">' + X + '</button><h1 class="ttl">Review · half ' + r.half + '</h1>' +
+      '<span class="meta"><span class="timer' + (msLeft(r) < 15 * 60000 ? ' low' : '') + '" id="mock-clock" role="timer" aria-label="Time left in this half">' + clock(msLeft(r)) + '</span></span></div></div>' +
+      '<main class="wrap" style="display:grid;gap:12px"><section class="card" style="display:grid;gap:10px"><div class="stat"><div><span class="v">' + done + '/' + ids.length + '</span><span class="l">answered</span></div><div><span class="v">' + flagged + '</span><span class="l">flagged</span></div></div>' +
+      '<button class="tog" data-act="mock-flagged" aria-pressed="' + !!VIEW.flaggedOnly + '">Only flagged</button>' +
+      '<div class="mgrid" role="list">' + show.map(([id, k]) => '<button role="listitem" class="' + [answered(r.picks[id]) ? 'ans' : '', r.flags[id] ? 'flg' : '', k === r.i ? 'cur' : ''].join(' ').trim() + '" data-act="mock-go" data-id="' + k + '" aria-label="Question ' + (k + 1) + (answered(r.picks[id]) ? ', answered' : ', not answered') + (r.flags[id] ? ', flagged' : '') + '">' + (k + 1) + '</button>').join('') + '</div>' +
+      (show.length ? '' : '<p class="note">No flagged questions.</p>') +
+      '<p class="note">Shaded: answered. Outlined: flagged.</p>' +
+      '<div class="row"><button class="btn btn-primary" data-act="mock-endhalf">' + (r.half === 1 ? 'End the first half' : 'Submit the mock') + '</button><button class="btn" data-act="mock-go" data-id="' + r.i + '">Back to question ' + (r.i + 1) + '</button></div>' +
+      '<div class="row"><button class="btn btn-quiet" data-act="mock-quit">Abandon this mock</button></div><p class="note" id="mock-saved">' + esc(mock.statusText()) + '</p></section>' + foot() + '</main>';
+    tick();
+  }
+  function renderMockResults(last) {
+    const misses = last.ids.filter(id => MQ(id) && !isRight(MQ(id), last.picks[id]));
+    app.innerHTML = host.header('Mock result', 'lane', MOCK.lane, 'Back to the ' + MOCK.laneShort + ' lane', 'Draft') + '<main class="wrap" style="display:grid;gap:12px">' +
+      '<section class="card" style="display:grid;gap:10px"><div class="row"><span class="cchip draft">Draft</span><span class="k">' + (last.timedOut ? 'Time ran out' : 'Submitted') + ' · ' + clock(last.usedMs) + ' used</span></div>' +
+      '<div class="stat" id="mock-score"><div><span class="v">' + last.right + '/' + last.total + '</span><span class="l">right</span></div><div><span class="v">' + mpct(last.right, last.total) + '</span><span class="l">percent right</span></div></div>' +
+      '<p class="note" id="mock-scoring">' + esc(MOCK.scoring) + '</p>' +
+      '<div class="scroll"><table class="t" id="mock-by"><thead><tr><th>Domain</th><th>Right</th><th>%</th></tr></thead><tbody>' + MOCK.order.map(id => { const b = (last.by || {})[id] || [0, 0]; return '<tr><td><a href="#deck-' + esc(id) + '">' + esc(secTitle(id)) + '</a></td><td>' + b[0] + '/' + b[1] + '</td><td>' + mpct(b[0], b[1]) + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
+      '<section aria-labelledby="mm-h"><div class="section-h"><h2 id="mm-h">Missed questions</h2><span class="hint">' + misses.length + ' · open one for the answer and why</span></div><div class="card" style="display:grid;gap:8px">' +
+      (misses.length ? '<div id="mock-misses" style="display:grid;gap:8px">' + misses.map(id => { const q = MQ(id), l = LESSONS[q.lesson], p = last.picks[id], keys = q.multi ? q.answer : [q.answer], mine = Array.isArray(p) ? p : p === undefined ? [] : [p];
+        return '<details class="miss mk"><summary><span class="qid">' + esc(id) + '</span> ' + esc(l ? l.title : q.lesson) + ' <span class="k">' + (!answered(p) ? 'not answered' : 'you picked ' + letters(mine) + ', answer ' + letters(keys)) + '</span></summary>' +
+          '<p class="stem">' + esc(q.stem) + '</p><ol class="mopts" type="A">' + q.options.map((o, j) => '<li class="' + (keys.indexOf(j) !== -1 ? 'is-right' : mine.indexOf(j) !== -1 ? 'is-wrong' : '') + '">' + esc(o) + (keys.indexOf(j) !== -1 ? ' <span class="k">answer</span>' : mine.indexOf(j) !== -1 ? ' <span class="k">your pick</span>' : '') + '</li>').join('') + '</ol>' +
+          '<p class="why"><b>Why:</b> ' + esc(q.why) + '</p>' + mine.filter(j => q.whyNot[j]).map(j => '<p class="why"><b>Your pick ' + 'ABCDE'[j] + ':</b> ' + esc(q.whyNot[j]) + '</p>').join('') +
+          '<p><a href="#lesson-' + esc(q.lesson) + '">Review the lesson: ' + esc(l ? l.title : q.lesson) + '</a></p></details>'; }).join('') + '</div>' : '<p class="note">None.</p>') + '</div></section>' +
+      '<div class="row"><button class="btn btn-primary" data-act="mock-start">Start a new mock</button><a class="btn" href="#lane-' + MOCK.lane + '">Back to the lane</a></div><p class="note" id="mock-saved">' + esc(mock.statusText()) + '</p>' + foot() + '</main>';
+  }
   const SIMS = { '#run-dgn-1': { B: RKB, meta: () => rkMeta() }, '#run-dgn-2': { B: CPB, meta: () => cpMeta() }, '#run-dgn-3': { B: BRB, meta: () => brMeta() } };
 
   function foot() {
@@ -417,7 +564,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       '<p>Engines: study-kit ' + esc(BANK.kitVersion) + '. Claude grading and role-plays work when this page is open in Claude; everything else works without it.</p></footer>';
   }
 
-  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, rk: renderRk, cp: renderCp, br: renderBr }, craft.screens, sims.screens);
+  const SCREENS = Object.assign({ home: renderHome, lane: renderLane, deck: renderDeck, lesson: renderLesson, practice: renderPractice, cards: renderCards, rk: renderRk, cp: renderCp, br: renderBr, mock: renderMock }, craft.screens, sims.screens);
   const ACT = Object.assign({
     home() { history.replaceState(null, '', location.pathname + location.search); host.go('home', {}); },
     lane(t) { const l = laneById(t.dataset.id); if (!l || !l.active) return; prefs.put('lane', { ts: Date.now(), v: l.id }); history.replaceState(null, '', '#lane-' + l.id); host.go('lane', { id: l.id }); },
@@ -457,7 +604,29 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
       if (!b || sc > b.score) br.put('best', { ts: Date.now(), rv: BR_RV, score: sc }); host.go('br', { debrief: true }); },
     'br-reset'() { host.confirm('Start over?', 'Every decision goes back to its first option.', 'Start over', () => { brSave([0, 0, 0, 0]); host.go('br', {}); }); },
     'br-debrief'() { host.go('br', { debrief: true }); },
-    'br-again'() { host.go('br', {}); }
+    'br-again'() { host.go('br', {}); },
+    'mock-pause-opt'() { VIEW.allowPause = !VIEW.allowPause; host.keepScroll(); },
+    'mock-start'() { mock.put('run', { ts: Date.now(), ids: drawMock(), picks: {}, flags: {}, half: 1, start: Date.now(), allowPause: !!VIEW.allowPause, pausedMs: 0, pausedAt: 0, i: 0 }); host.go('mock', {}); },
+    'mock-pick'(t) { const r = mrun(); if (!r || r.pausedAt || r.onBreak) return; const id = t.dataset.id, q = MQ(id), j = +t.dataset.j, k = r.ids.indexOf(id), [lo, hi] = halfRange(r);
+      if (!q || k < lo || k >= hi) return;
+      if (q.multi) { const cur = Array.isArray(r.picks[id]) ? r.picks[id].slice() : [], at = cur.indexOf(j);
+        if (at !== -1) cur.splice(at, 1); else if (cur.length >= 2) return host.toast('Select two. Tap a picked option to clear it first.'); else cur.push(j);
+        r.picks[id] = cur; }
+      else r.picks[id] = j;
+      putRun(r); host.keepScroll(); },
+    'mock-flag'() { const r = mrun(); if (!r || r.onBreak) return; const id = r.ids[r.i]; if (r.flags[id]) delete r.flags[id]; else r.flags[id] = 1; putRun(r); host.keepScroll(); },
+    'mock-go'(t) { const r = mrun(); if (!r || r.onBreak) return; const [lo, hi] = halfRange(r); r.i = Math.max(lo, Math.min(hi - 1, +t.dataset.id)); putRun(r); VIEW.review = false; host.render(); window.scrollTo(0, 0); },
+    'mock-review'() { VIEW.review = true; VIEW.flaggedOnly = false; host.render(); window.scrollTo(0, 0); },
+    'mock-flagged'() { VIEW.flaggedOnly = !VIEW.flaggedOnly; host.keepScroll(); },
+    'mock-pause'() { const r = mrun(); if (!r || !r.allowPause || r.pausedAt || r.onBreak) return; r.pausedAt = Date.now(); putRun(r); host.keepScroll(); },
+    'mock-resume'() { const r = mrun(); if (!r || !r.pausedAt) return; r.pausedMs += Date.now() - r.pausedAt; r.pausedAt = 0; putRun(r); host.keepScroll(); },
+    'mock-endhalf'() { const r = mrun(); if (!r || r.onBreak) return; const [lo, hi] = halfRange(r), left = r.ids.slice(lo, hi).filter(id => !answered(r.picks[id])).length;
+      const go = () => endHalf(r), title = r.half === 1 ? 'End the first half?' : 'Submit the mock?', then = r.half === 1 ? ' Your first-half answers lock when the break starts.' : '';
+      if (left) host.confirm(title, left + ' question' + (left === 1 ? ' is' : 's are') + ' unanswered and will be marked wrong.' + then, r.half === 1 ? 'End the half' : 'Submit', go);
+      else if (r.half === 1) host.confirm(title, 'Your first-half answers lock when the break starts.', 'End the half', go); else go(); },
+    'mock-half2'() { const r = mrun(); if (!r || !r.onBreak) return; startHalf2(r); },
+    'mock-quit'() { host.confirm('Abandon this mock?', 'Your answers so far are discarded and nothing is scored.', 'Abandon', () => { mock.put('run', { ts: Date.now(), done: true }); host.go('mock', {}); }); },
+    'mock-last'() { host.go('mock', { results: true }); }
   }, craft.actions, sims.actions);
   function render() { (SCREENS[SCREEN] || renderHome)(); }
 
@@ -472,6 +641,7 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
     if (h === '#run-dgn-1') { host.go('rk', {}); return true; }
     if (h === '#run-dgn-2') { host.go('cp', {}); return true; }
     if (h === '#run-dgn-3') { host.go('br', {}); return true; }
+    if (h === '#mock-privacy' && MOCK.placed) { host.go('mock', {}); return true; }
     return craft.route(h) || sims.route(h);
   }
   document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (!t || t.disabled) return; const fn = ACT[t.dataset.act]; if (fn) fn(t, e); });
@@ -490,10 +660,10 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
     try { const fn = await C.use('sample'); if (typeof fn === 'function') { SAMPLE = fn; if (SCREEN !== 'home' && SCREEN !== 'lane') host.keepScroll(); } } catch (e) { /* not granted */ }
     try {
       const db = await C.use('db'), user = await C.use('user'), uid = user && await user.id();
-      if (db && uid) { prefs.attach(db, uid); decks.attach(db, uid); rk.attach(db, uid); cp.attach(db, uid); br.attach(db, uid); craft.attach(db, uid); sims.attach(db, uid); if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }
+      if (db && uid) { prefs.attach(db, uid); decks.attach(db, uid); rk.attach(db, uid); cp.attach(db, uid); br.attach(db, uid); mock.attach(db, uid); craft.attach(db, uid); sims.attach(db, uid); if (SCREEN === 'home' || SCREEN === 'lane') host.keepScroll(); }
     } catch (e) { /* saved on this device only */ }
   })();
-  window.__dd = { craft, sims, prefs, decks, rk, cp, br, host };
+  window.__dd = { craft, sims, prefs, decks, rk, cp, br, mock, host };
 })();
 </script>
 </body>

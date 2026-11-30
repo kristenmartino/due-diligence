@@ -41,6 +41,12 @@ Risk, compliance and privacy leadership study app: the Chief Risk Officer, Gener
 - The breach response clock DGN-3 (`#run-dgn-3`, section `chief-privacy-officer-breach-sim`): Tidewater Freight; four choices (containment, investigation, notice to the supervisory authority, notice to individuals), 108 plans; a notice to the authority after hour 72 scores 0. Data `data/breach.json`, engine `math/breach.js` (closed form on expected records), twin `math/breach.py` (four scenarios, exact fractions); `math/check.js` compares every allowed plan on every build. Score 100 × (worst allowed total − total) ÷ (worst − best). Saved in `br`.
 - Blind check record: `docs/blind-check-phase4a.md`.
 
+## Content (Phase 4b, Draft): the held-out pool and the timed mock
+- Same approved outline (decision 4A: 90 questions in 2.5 hours).
+- `content/pool/<deck>.js` for the six CIPM decks: 90 original questions, mock only, never in lessons, practice or cards. Counts by domain (19, 17, 17, 13, 10, 14) and by competency are the blueprint's range midpoints scaled to 90 by largest remainder; the build computes and checks them. Nine are multi-select (two right of five, stem ends " Select 2.", all or nothing). Item format `[lesson, competency, level, stem, right (or [two]), [three wrong], why, [three why-nots]]`; the build places the keys. Ids `DGM-<DECK>-NN`. `POOLCHECK=<deck,...> node build.js` checks drafts; the build refuses a stem that repeats a deck stem.
+- The mock (`#mock-privacy`, section `chief-privacy-officer-mock`): two halves of 45 questions and 75 minutes, a break of up to 15 minutes between them, after which the first half locks; flags and a review screen per half; results by domain, with IAPP's 100–500 scale noted and no conversion. Saved in `mock` (run, last).
+- Blind check record: `docs/blind-check-phase4b.md`.
+
 ## Build and test
 ```sh
 node build.js        # build/index.html

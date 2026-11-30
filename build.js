@@ -49,6 +49,7 @@ for (const lane in L.sections) {
     claim(id, 'section'); sectionIds.push(id);
     if (!s.title || !s.kind || !(s.phase >= 1)) errors.push('section ' + id + ': title, kind and phase required');
     if (s.kind === 'Deck' && !fs.existsSync(path.join(here, 'content', s.deck + '.js'))) errors.push('section ' + id + ': deck ' + s.deck + ' has no content file (leave DECKS_ON false in lanes.js until it exists)');
+    if (s.kind === 'Mock exam' && s.route !== '#mock-privacy') errors.push('section ' + id + ': the mock route is #mock-privacy');
     if (s.kind === 'Simulation' && SIM_ROUTES.indexOf(s.route) === -1) errors.push('section ' + id + ': a simulation needs a known route');
     if (bareAcronym(s.title)) errors.push('section ' + id + ': bare colliding acronym');
   }
@@ -339,12 +340,90 @@ const sims = validateSims({ runs: [], roleplays: [], runPrefix: PREFIX.run, rpPr
 errors.push(...sims.errors);
 for (const id of [].concat(craft.ids, sims.ids, GAMES)) if (TAKEN.some(p => new RegExp('^' + p + '-\\d').test(id))) errors.push(id + ': starts with a prefix another app uses');
 
+// ---- Timed mock and held-out pool (Phase 4b; Phase 4 decision 4A, approved Nov 29). CIPM, Body of Knowledge v4.2.0
+// (Read Nov 29): 90 questions in 2.5 hours (IAPP FAQs); 100–500 scale, 300 to pass; a break offered halfway, each half
+// with half the time (Candidate Handbook v5.3.2). The pool's counts by domain and competency are the blueprint's range
+// midpoints scaled to 90 by largest remainder (BP below holds the blueprint ranges). Pool files content/pool/<deck>.js,
+// one per domain deck, mock only: never in lessons, practice or cards. Ids DGM-<DECK>-NN (unused elsewhere, Measured
+// Nov 30). Item: [lesson, competency, level, stem, right, [wrong...], why, [why not for each wrong option]]. A single-answer
+// item has one right answer and three wrong; a multi-select item has two right answers (an array) and three wrong, and the
+// learner picks exactly two (all or nothing, as IAPP scores them). Right answers are placed from fixed cycles started at a
+// different point in each deck. POOLCHECK=pfw1,... checks drafts and writes nothing.
+const BP = { pfw1: { 'I.A': [4, 6], 'I.B': [4, 6], 'I.C': [5, 7] }, pgv1: { 'II.A': [6, 8], 'II.B': [1, 3], 'II.C': [2, 4], 'II.D': [1, 3] },
+  pad1: { 'III.A': [3, 5], 'III.B': [1, 3], 'III.C': [0, 2], 'III.D': [3, 5], 'III.E': [2, 4] }, ppd1: { 'IV.A': [4, 6], 'IV.B': [1, 3], 'IV.C': [3, 5] },
+  psp1: { 'V.A': [1, 3], 'V.B': [1, 3], 'V.C': [3, 5] }, prr1: { 'VI.A': [5, 7], 'VI.B': [3, 5], 'VI.C': [1, 3] } };
+const BP_DOMAIN = { pfw1: [14, 18], pgv1: [12, 16], pad1: [12, 16], ppd1: [9, 13], psp1: [7, 9], prr1: [10, 14] };
+const MULTI = { pfw1: 2, pgv1: 2, pad1: 2, ppd1: 1, psp1: 1, prr1: 1 };   // multi-select items per deck (9 of 90)
+const lrScale = (T, mids) => { const ks = Object.keys(mids), S = ks.reduce((a, k) => a + mids[k], 0), raw = {}, out = {}; let left = T;
+  ks.forEach(k => { raw[k] = T * mids[k] / S; out[k] = Math.floor(raw[k]); left -= out[k]; });
+  ks.slice().sort((a, b) => (raw[b] - out[b]) - (raw[a] - out[a]) || mids[b] - mids[a]).forEach(k => { if (left > 0) { out[k]++; left--; } }); return out; };
+const POOLCHECK = (process.env.POOLCHECK || '').split(',').filter(Boolean);
+const MOCK = (() => {
+  const order = Object.keys(BP), mid = r => (r[0] + r[1]) / 2;
+  const draw = lrScale(90, Object.fromEntries(order.map(id => [id, mid(BP_DOMAIN[id])])));
+  const comp = {}; order.forEach(id => { comp[id] = lrScale(draw[id], Object.fromEntries(Object.keys(BP[id]).map(c => [c, mid(BP[id][c])]))); });
+  // Assertions on the plan approved in the outline: I 19, II 17, III 17, IV 13, V 10, VI 14.
+  if (order.map(id => draw[id]).join() !== '19,17,17,13,10,14') errors.push('mock: domain counts should be 19,17,17,13,10,14 (got ' + order.map(id => draw[id]).join() + ')');
+  const CYCLE = [2, 0, 3, 1, 1, 3, 0, 2, 3, 1, 2, 0, 0, 2, 1, 3], PAIRS = [[0, 3], [1, 4], [2, 3], [0, 2], [1, 3], [0, 4], [2, 4], [1, 2], [3, 4], [0, 1]];
+  const pool = {}, sec = (L.sections['chief-privacy-officer'] || []);
+  const files = order.filter(id => fs.existsSync(path.join(here, 'content', 'pool', id + '.js')));
+  const placed = sec.some(x => x.kind === 'Mock exam');
+  if (placed && files.length !== order.length) errors.push('mock pool: files for ' + (files.join(', ') || 'none') + ' only; all six are needed');
+  for (const id of files) {
+    const dk = DECKS.find(k => k.id === id), w = 'mock pool ' + id, pos = [0, 0, 0, 0], byComp = {}; let list, multi = 0, singles = 0, longest = 0;
+    try { list = require('./content/pool/' + id + '.js'); } catch (e) { errors.push(w + ': cannot load: ' + e.message); continue; }
+    if (!Array.isArray(list) || list.length !== draw[id]) errors.push(w + ': ' + draw[id] + ' questions needed, has ' + ((list || []).length || 0));
+    const di = order.indexOf(id);
+    pool[id] = (list || []).map((it, i) => {
+      const [lesson, cp, level, stem, right, wrong, why, whyNot] = it, qid = 'DGM-' + id.toUpperCase() + '-' + String(i + 1).padStart(2, '0'), qw = 'mock question ' + qid;
+      claim(qid, qw);
+      const les = dk && dk.lessons.find(l => l.id === lesson);
+      if (!les) errors.push(qw + ': unknown lesson ' + lesson);
+      if (!BP[id][cp]) errors.push(qw + ': competency ' + cp + ' is not in this domain'); else byComp[cp] = (byComp[cp] || 0) + 1;
+      if (BLOOM.indexOf(level) === -1) errors.push(qw + ': level must be one of ' + BLOOM.join(', '));
+      const isMulti = Array.isArray(right);
+      if ((isMulti && right.length !== 2) || !Array.isArray(wrong) || wrong.length !== 3 || !Array.isArray(whyNot) || whyNot.length !== 3 || !right || !why || words(stem) < 6) { errors.push(qw + ': stem, a right answer (or two), three wrong options, a why and three why-nots'); return null; }
+      let options, answer;
+      if (isMulti) { multi++; const pr = PAIRS[(multi - 1 + 3 * di) % PAIRS.length]; options = []; let r = 0, x = 0; for (let j = 0; j < 5; j++) options.push(pr.indexOf(j) !== -1 ? right[r++] : wrong[x++]); answer = pr.slice();
+        if (!/ Select 2\.$/.test(stem)) errors.push(qw + ': a multi-select stem ends with " Select 2."'); }
+      else { const at = CYCLE[(singles + 5 * di) % CYCLE.length]; singles++; options = wrong.slice(); options.splice(at, 0, right); answer = at; pos[at]++; }
+      const wn = {}; let k = 0; for (let j = 0; j < options.length; j++) if (isMulti ? answer.indexOf(j) === -1 : j !== answer) wn[j] = fill(whyNot[k++], qw);
+      const o = { id: qid, deck: id, held: true, lesson, comp: cp, level, levels: les ? les.levels : [], status: 'Draft', multi: isMulti ? 2 : 0, stem: fill(stem, qw), options: options.map(x => fill(x, qw)), answer, why: fill(why, qw), whyNot: wn };
+      if (new Set(o.options).size !== o.options.length) errors.push(qw + ': two options print the same text');
+      const dup = dk && dk.questions.find(q => q.stem === o.stem); if (dup) errors.push(qw + ': same stem as deck question ' + dup.id);
+      const Ls = o.options.map(x => x.length), keys = isMulti ? answer : [answer], other = Math.max(...Ls.filter((x, j) => keys.indexOf(j) === -1));
+      for (const kk of keys) if (Ls[kk] > 1.3 * other) errors.push(qw + ': a keyed option is ' + (Ls[kk] / other).toFixed(2) + ' times the longest distractor (limit 1.3)');
+      if (!isMulti && Ls.every((x, j) => j === answer || x < Ls[answer])) longest++;
+      for (const t of [o.stem, o.why].concat(o.options, Object.values(o.whyNot))) { if (/\{\{|NaN|undefined|Infinity/.test(t)) errors.push(qw + ': unfilled or bad number'); if (bareAcronym(t)) errors.push(qw + ': bare colliding acronym'); }
+      return o;
+    }).filter(Boolean);
+    if (multi !== MULTI[id]) errors.push(w + ': ' + MULTI[id] + ' multi-select questions planned, has ' + multi);
+    for (const c of Object.keys(BP[id])) if ((byComp[c] || 0) !== comp[id][c]) errors.push(w + ': competency ' + c + ' needs ' + comp[id][c] + ' questions, has ' + (byComp[c] || 0));
+    const lo = Math.floor(0.2 * singles), hi = Math.ceil(0.3 * singles);
+    if (pos.some(x => x < lo || x > hi)) errors.push(w + ': single-answer keys should spread over A–D, each ' + lo + '–' + hi + ' (got ' + pos.join('/') + ')');
+    if (longest > Math.floor(0.3 * singles)) errors.push(w + ': keyed option is the longest in ' + longest + ' of ' + singles + ' (limit ' + Math.floor(0.3 * singles) + ')');
+  }
+  const total = order.reduce((a, id) => a + draw[id], 0);
+  return { id: 'cipm-mock', title: 'CIPM-shaped timed mock', status: 'Draft', minutes: 150, halves: 2, breakMin: 15, total, draw, comp, order, placed,
+    lane: 'chief-privacy-officer', laneShort: 'Chief Privacy Officer', exam: 'IAPP CIPM, Body of Knowledge v4.2.0', dur: '2.5 h', route: '#mock-privacy',
+    intro: '90 original questions in two and a half hours, as on the exam, split across the six CIPM domains by the blueprint\'s question ranges (their midpoints, scaled to 90). Every question appears only here, never in lessons, practice or cards. Each run uses all 90, in a new order.',
+    halvesNote: 'The mock runs in two halves of 45 questions and 75 minutes each. When the first half ends you may take a break of up to 15 minutes; your first-half answers then lock. IAPP\'s handbook offers a 15-minute break halfway and gives each half half the time.',
+    multiNote: 'Some questions ask you to select two answers. They are labeled, and you get credit only for exactly the right two, as IAPP scores them.',
+    scoring: 'IAPP scores its core exams from 100 to 500 and passing is 300 or above; every scored question right gives 500. IAPP does not publish how a raw score converts, and some exam questions are unscored. This mock shows the percent right overall and by domain and does not convert it.',
+    sources: [['IAPP, CIPM Body of Knowledge and Exam Blueprint, v4.2.0 (effective Sept 1, 2025)', 'https://assets.contentstack.io/v3/assets/bltd4dd5b2d705252bc/blt39d7942c0a9a9f0f/CIPM_BoK_EBP.pdf', 'Read'],
+      ['IAPP, Certification FAQs (exam questions and time)', 'https://iapp.org/certify/faqs', 'Read'],
+      ['IAPP, Certification Candidate Handbook, v5.3.2 (effective June 1, 2026)', 'https://assets.contentstack.io/v3/assets/bltd4dd5b2d705252bc/blteb8b5d531fd78971/IAPP-Certification_Handbook.pdf', 'Read']],
+    pool };
+})();
+if (MOCK.placed) { claim(MOCK.id, 'mock'); if (MOCK.total !== 90) errors.push('mock: 90 questions'); }
+if (POOLCHECK.length) { const e = errors.filter(x => POOLCHECK.some(id => x.indexOf('pool ' + id) !== -1 || x.indexOf('DGM-' + id.toUpperCase() + '-') !== -1) || /bare colliding|unfilled/.test(x)); console.log(e.length ? e.join('\n') : 'pool check clean: ' + POOLCHECK.map(id => id + ' ' + ((MOCK.pool[id] || []).length) + ' (' + JSON.stringify(MOCK.comp[id]) + ')').join(', ')); process.exit(e.length ? 1 : 0); }
+
 // Published link ids: the build refuses to drop any.
 const PUB = path.join(here, 'published-ids.json');
 const pub = JSON.parse(fs.readFileSync(PUB, 'utf8'));
 const now = { lanes: laneIds, sections: sectionIds, craft: craft.ids, sims: sims.ids,
   lessons: [].concat(...DECKS.map(d => d.lessons.map(l => l.id))), questions: [].concat(...DECKS.map(d => d.questions.map(q => q.id))),
-  cards: [].concat(...DECKS.map(d => d.cards.map(c => c.id))), decks: DECKS.map(d => d.id), games: GAMES };
+  cards: [].concat(...DECKS.map(d => d.cards.map(c => c.id))), decks: DECKS.map(d => d.id), games: GAMES, mocks: MOCK.placed ? [MOCK.id] : [], mockQuestions: MOCK.placed ? [].concat(...Object.values(MOCK.pool).map(l => l.map(q => q.id))) : [] };
 for (const k of Object.keys(pub)) if (k !== 'note' && !(k in now)) errors.push('published-ids.json has an unknown kind ' + k);
 for (const k of Object.keys(now)) for (const id of (pub[k] || [])) if (now[k].indexOf(id) === -1) errors.push('published ' + k + ' id ' + id + ' is missing; links depend on it');
 if (DECKCHECK.length) { const e = errors.filter(x => DECKCHECK.some(id => x.toLowerCase().indexOf(id) !== -1) || /bare colliding|unfilled|unknown (source|outside)|math cross-check/.test(x)); console.log(e.length ? e.join('\n') : 'deck check clean: ' + DECKCHECK.join(', ') + ' (' + DECKS.filter(d => DECKCHECK.indexOf(d.id) !== -1).map(d => d.id + ' ' + d.lessons.length + '/' + d.questions.length + '/' + d.cards.length + ' keys ' + d.keyPositions + ' longest ' + d.keyLongest).join(', ') + ')'); process.exit(e.length ? 1 : 0); }
@@ -358,7 +437,7 @@ if (process.argv.includes('--record')) {
 
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const kitVersion = read('vendor/study-kit/VERSION').split('\n')[0].trim();
-const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, risk, compliance, breach };
+const bank = { levels: L.levels, lanes: L.lanes, sections: L.sections, planned: L.planned, exam: L.exam, craft: craft.packets, runs: sims.runs, roleplays: sims.roleplays, kitVersion, prefix: PREFIX, decks: DECKS, risk, compliance, breach, mock: MOCK };
 const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);
 const json = JSON.stringify(bank).replace(/<\//g, '<\\/').split(LS).join('\\u2028').split(PS).join('\\u2029');
 const tpl = read('index.src.html');

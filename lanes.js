@@ -54,7 +54,9 @@ module.exports = {
       { id: 'responding', title: 'Responding to requests and incidents', kind: 'Deck', deck: 'prr1', phase: 4 },
       { id: 'breach-sim', title: 'Breach response clock', kind: 'Simulation', route: '#run-dgn-3', phase: 4 },
       { id: 'chair', title: 'The Chief Privacy Officer in the C-suite', kind: 'Deck', deck: 'pch1', phase: 4 },
-      { id: 'ai', title: 'Privacy and AI', kind: 'Deck', deck: 'pai1', phase: 4 }
+      { id: 'ai', title: 'Privacy and AI', kind: 'Deck', deck: 'pai1', phase: 4 },
+      // Phase 4b (decision 4A): the CIPM-shaped timed mock on the held-out pool.
+      { id: 'mock', title: 'CIPM-shaped timed mock (90 questions, 2.5 h)', kind: 'Mock exam', route: '#mock-privacy', phase: 4 }
     ]
   },
   // Planned topics shown on a lane screen until they are built. Text only: no link ids. From the plan's lanes and phases
@@ -63,7 +65,6 @@ module.exports = {
     'chief-risk-officer': [],
     'chief-compliance-officer': [],
     'chief-privacy-officer': [
-      { title: 'Timed CIPM-shaped mock: 90 held-out questions in 2.5 hours', kind: 'Mock', phase: 4 },
       { title: 'Craft packets and role-plays', kind: 'Practice', phase: 4 }
     ]
   },
