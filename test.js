@@ -109,12 +109,18 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     await go(page, '#run-dgn-2', '.risk'); await fit(page, tag + ' compliance plan');
     await playBr(page, BREF('best').plan); await fit(page, tag + ' breach debrief');
     await go(page, '#run-dgn-3', '.risk'); await fit(page, tag + ' breach plan');
+    await go(page, '#mock-privacy', '#mock-draw'); await fit(page, tag + ' mock intro');
+    await act(page, 'mock-start'); await page.waitForSelector('#mq'); await fit(page, tag + ' mock question');
+    await act(page, 'mock-review'); await page.waitForSelector('.mgrid'); await fit(page, tag + ' mock review');
+    await page.evaluate(() => { const m = window.__dd.mock, r = m.get('run'); m.put('run', Object.assign({}, r, { onBreak: true, breakAt: Date.now() })); });
+    await go(page, '#mock-privacy', '#mock-break'); await fit(page, tag + ' mock break');
+    await page.evaluate(() => window.__dd.mock.put('run', { ts: Date.now(), done: true }));
     await playPlan(page, REF('best').plan); await fit(page, tag + ' risk debrief');
     await go(page, '', '.lanebtn');
     await act(page, 'theme', scheme === 'dark' ? 'light' : 'dark');
     ok(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === (scheme === 'dark' ? 'light' : 'dark'), tag + ' theme switch sets data-theme');
     await fit(page, tag + ' home, forced other theme');
-    for (const h of ['#lane-chief-risk-officer', '#lane-chief-compliance-officer', '#lane-chief-privacy-officer', '#run-dgn-1', '#run-dgn-2', '#run-dgn-3'].concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
+    for (const h of ['#lane-chief-risk-officer', '#lane-chief-compliance-officer', '#lane-chief-privacy-officer', '#run-dgn-1', '#run-dgn-2', '#run-dgn-3', '#mock-privacy'].concat(BANK.decks.map(d => '#deck-' + d.id), lessonIds.slice(0, 2).map(id => '#lesson-' + id))) { await go(page, h); await fit(page, tag + ' forced other theme ' + h); }
     await go(page, '#run-dgn-1', '[data-act="rk-debrief"]'); await act(page, 'rk-debrief'); await page.waitForSelector('#rk-score'); await fit(page, tag + ' risk debrief, forced other theme');
     await ctx.close();
   }
@@ -132,7 +138,7 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     const text = await page.locator('main').textContent();
     ok(!/\b(CDO|CRO|CPO|CCO)\b/.test(text.replace(/\((CDO|CRO|CPO|CCO)\)/g, '')), 'no bare colliding acronyms on the home screen');
     await page.goto(URL + '#lane-chief-privacy-officer'); await page.waitForSelector('.secrow');
-    ok(await page.locator('.planrow').count() === 2, 'the privacy lane lists the mock and the packets as planned');
+    ok(await page.locator('.planrow').count() === 1, 'the privacy lane lists the packets as planned');
     await page.goto(URL); await page.waitForSelector('.lanebtn');
     await act(page, 'lane', 'chief-risk-officer'); await page.waitForSelector('.secrow');
     ok(/#lane-chief-risk-officer$/.test(page.url()), 'opening the Chief Risk Officer lane sets #lane-chief-risk-officer');
@@ -180,7 +186,7 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(BANK.decks.length === 0 || secIds('chief-compliance-officer') === ['program', 'program-sim', 'policies', 'investigations', 'third-parties', 'anti-bribery', 'regulators', 'c-suite'].map(x => 'chief-compliance-officer-' + x).join(), 'Phase 3: the compliance lane holds the program deck, the sim and the six Phase 3 decks in order');
     ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the compliance lane');
     await go(page, '#lane-chief-privacy-officer', '.secrow');
-    ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-privacy-officer') && secIds('chief-privacy-officer') === ['framework', 'governance', 'assessing', 'protecting', 'sustaining', 'responding', 'breach-sim', 'chair', 'ai'].map(x => 'chief-privacy-officer-' + x).join(), 'Phase 4a: the privacy lane sections and ids');
+    ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-privacy-officer') && secIds('chief-privacy-officer') === ['framework', 'governance', 'assessing', 'protecting', 'sustaining', 'responding', 'breach-sim', 'chair', 'ai', 'mock'].map(x => 'chief-privacy-officer-' + x).join(), 'Phase 4b: the privacy lane sections and ids');
     ok(!BARE(await page.locator('main').textContent()), 'no bare colliding acronyms on the privacy lane');
     ok(BANK.kitVersion === 'v0.2.3', 'study-kit pinned to v0.2.3');
     ok(BANK.prefix.craft === 'DG' && BANK.prefix.run === 'DGN' && BANK.prefix.rp === 'DGL', 'id prefixes DG, DGN, DGL');
@@ -333,6 +339,54 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
     ok(BRB.lesson.every(p => dTxt.indexOf(p) !== -1) && !BARE(dTxt), 'breach: the debrief shows every lesson paragraph, no bare acronym');
     await act(page, 'br-again'); await playBr(page, BREF('report').plan);
     ok((await page.locator('#br-score .v').nth(3).textContent()).trim() === '100.0', 'breach: best so far keeps the higher score');
+    await ctx.close();
+  }
+
+  // ---- 2f. the timed mock (#mock-privacy): the draw, multi-select picking, the halves, the break, the lock, results
+  {
+    const { ctx, page } = await newPage();
+    const M = BANK.mock, all = [].concat(...M.order.map(id => M.pool[id]));
+    ok(M.total === 90 && all.length === 90 && M.minutes === 150 && M.order.map(id => M.draw[id]).join() === '19,17,17,13,10,14', 'mock: 90 held-out questions in 150 minutes, by domain 19/17/17/13/10/14');
+    ok(all.filter(q => q.multi).length === 9 && all.filter(q => q.multi).every(q => q.options.length === 5 && q.answer.length === 2 && / Select 2\.$/.test(q.stem)), 'mock: nine multi-select questions, five options, two keys, labeled');
+    const deckStems = new Set([].concat(...BANK.decks.map(d => d.questions.map(q => q.stem))));
+    ok(all.every(q => !deckStems.has(q.stem)) && !BARE(JSON.stringify(all)), 'mock: no pool stem repeats a deck stem; no bare acronym');
+    await go(page, '#mock-privacy', '#mock-draw');
+    ok((await page.locator('#mock-draw tbody tr').count()) === 6 && /two halves of 45 questions and 75 minutes/.test(await page.locator('#mock-halves').textContent()), 'mock: intro shows six domains and the halves');
+    await act(page, 'mock-start'); await page.waitForSelector('#mq');
+    const run0 = await page.evaluate(() => window.__dd.mock.get('run'));
+    ok(run0.ids.length === 90 && new Set(run0.ids).size === 90 && run0.ids.every(id => all.some(q => q.id === id)) && run0.half === 1, 'mock: a run draws all 90 pool questions once');
+    // answer every first-half question right except the first; find a multi-select one in the first half
+    const QM = Object.fromEntries(all.map(q => [q.id, q]));
+    const skip = run0.ids.findIndex(id => !QM[id].multi), picks = {}; run0.ids.slice(0, 45).forEach((id, k) => { if (k !== skip) picks[id] = QM[id].answer; });
+    await page.evaluate(p => { const m = window.__dd.mock, r = m.get('run'); m.put('run', Object.assign({}, r, { picks: p })); }, picks);
+    const mk = run0.ids.slice(0, 45).findIndex(id => QM[id].multi), mid = mk === -1 ? null : run0.ids[mk];
+    if (mid) {
+      await page.evaluate(k => { const m = window.__dd.mock, r = m.get('run'); const p = Object.assign({}, r.picks); delete p[r.ids[k]]; m.put('run', Object.assign({}, r, { i: k, picks: p })); }, mk);
+      await go(page, '#mock-privacy', '#mq-multi');
+      const q = QM[mid], wrong = [0, 1, 2, 3, 4].filter(j => q.answer.indexOf(j) === -1);
+      await page.locator('[data-act="mock-pick"][data-j="' + q.answer[0] + '"]').click(); await page.locator('[data-act="mock-pick"][data-j="' + wrong[0] + '"]').click();
+      await page.locator('[data-act="mock-pick"][data-j="' + q.answer[1] + '"]').click();
+      ok((await page.evaluate(id => window.__dd.mock.get('run').picks[id], mid)).length === 2 && /2 of 2 selected/.test(await page.locator('#mq-count').textContent()), 'mock: a multi-select question takes at most two picks');
+      await page.locator('[data-act="mock-pick"][data-j="' + wrong[0] + '"]').click(); await page.locator('[data-act="mock-pick"][data-j="' + q.answer[1] + '"]').click();
+      ok((await page.evaluate(id => window.__dd.mock.get('run').picks[id], mid)).slice().sort().join() === q.answer.slice().sort().join(), 'mock: tapping a pick clears it; the right two are kept');
+    }
+    // the first half times out: the break starts and the first half locks
+    await page.evaluate(() => { const m = window.__dd.mock, r = m.get('run'); m.put('run', Object.assign({}, r, { start: Date.now() - 75 * 60000 - 1000 })); });
+    await go(page, '#mock-privacy', '#mock-break');
+    ok(/First half done/.test(await page.locator('#mock-break').textContent()), 'mock: when the first half\'s clock runs out, the break starts');
+    await act(page, 'mock-half2'); await page.waitForSelector('#mq');
+    const r2 = await page.evaluate(() => window.__dd.mock.get('run'));
+    ok(r2.half === 2 && r2.i === 45 && !r2.onBreak, 'mock: the second half starts at question 46');
+    await page.evaluate(() => { const b = document.querySelector('[data-act="mock-go"]'); b.dataset.id = '3'; b.disabled = false; b.click(); });
+    ok((await page.evaluate(() => window.__dd.mock.get('run').i)) >= 45, 'mock: the first half is locked during the second half');
+    // answer the second half right and submit
+    const picks2 = Object.assign({}, r2.picks); r2.ids.slice(45).forEach(id => { picks2[id] = QM[id].answer; });
+    await page.evaluate(p => { const m = window.__dd.mock, r = m.get('run'); m.put('run', Object.assign({}, r, { picks: p })); }, picks2);
+    await act(page, 'mock-review'); await page.waitForSelector('.mgrid'); await act(page, 'mock-endhalf'); await page.waitForSelector('#mock-score');
+    const want = 90 - 1;
+    ok((await page.locator('#mock-score .v').first().textContent()).trim() === want + '/90', 'mock: the score counts multi-select all or nothing and the one unanswered question (' + want + '/90)');
+    ok((await page.locator('#mock-misses details').count()) === 1 && (await page.locator('#mock-by tbody tr').count()) === 6, 'mock: one miss listed; six domain rows');
+    ok(/does not convert/.test(await page.locator('#mock-scoring').textContent()), 'mock: the result says it does not convert to IAPP\'s scale');
     await ctx.close();
   }
 
