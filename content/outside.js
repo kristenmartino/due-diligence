@@ -6,7 +6,8 @@ const DR = 'https://claude.ai/artifact/1kZMmGtxwBPidFEo3Uwfea',   // Dry Run
   GC = 'https://claude.ai/artifact/FA9wJXoytrZgYyirLzyhtC',        // Going Concern
   IA = 'https://claude.ai/artifact/QYnRq1waW4tqzRKHHVBD7H',        // Inspect & Adapt
   RR = 'https://claude.ai/artifact/KykV6ysX5EGn7ayaYZt6xy',        // Run Rate
-  BR = 'https://claude.ai/artifact/QbeJDU4G7k8QAM4pEM5DJw';        // Blast Radius
+  BR = 'https://claude.ai/artifact/QbeJDU4G7k8QAM4pEM5DJw',        // Blast Radius
+  CO = 'https://claude.ai/artifact/N2VEiETpzMSibw2kviFcvN';        // Corner Office
 module.exports = {
   // Blast Radius lessons (ids Read in kristenmartino/blast-radius at ac9e11a, Nov 29; route form #lesson-<id> as linked by North Star).
   'br-rk-1': ['Blast Radius: Risk appetite and the risk register, for technology leaders (rk-1)', BR + '#lesson-rk-1'],
@@ -22,7 +23,11 @@ module.exports = {
   // Inspect & Adapt decks (ids Read in published-ids.json at 7658fd2, Nov 29; route form #deck-<id>).
   'ia-aigp': ['Inspect & Adapt: AIGP deck', IA + '#deck-aigp'],
   'ia-aigov': ['Inspect & Adapt: AI governance deck (NIST AI RMF, EU AI Act, ISO/IEC 42001)', IA + '#deck-aigov'],
-  'ia-cdmpdmf': ['Inspect & Adapt: CDMP data management fundamentals deck', IA + '#deck-cdmpdmf']
+  'ia-cdmpdmf': ['Inspect & Adapt: CDMP data management fundamentals deck', IA + '#deck-cdmpdmf'],
+  // Corner Office, home of the shared first 90 days module (ids Read in kristenmartino/corner-office content/craft/cx-1.js,
+  // content/fnd1.js and published-ids.json at a3489cd, Dec 1; routes #packet-cx-1 and #lesson-fnd1-1 Read in its index.src.html).
+  'co-cx-1': ['Corner Office: First 90 days as CEO (CX-1), the shared first 90 days module', CO + '#packet-cx-1'],
+  'co-fnd1-1': ['Corner Office: Reading the situation: start-up, turnaround, realignment and sustaining success (fnd1-1)', CO + '#lesson-fnd1-1']
 };
 // The app bases, for entries added later: e.g. 'dr-fn-08': ['Dry Run: CAC payback (FN-08)', DR + '#dk-fn-08'].
-Object.defineProperty(module.exports, 'BASES', { value: { DR, GC, IA, RR, BR }, enumerable: false });
+Object.defineProperty(module.exports, 'BASES', { value: { DR, GC, IA, RR, BR, CO }, enumerable: false });
