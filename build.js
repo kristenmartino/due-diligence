@@ -355,8 +355,8 @@ for (const x of [].concat(craftDefs, rpDefs)) {
   if (x.status !== 'Draft') errors.push(x.id + ': Draft until Kristen reviews');
 }
 for (const d of craftDefs) for (const st of d.stages) if (['director', 'vp', 'c-level'].indexOf(st.level) === -1) errors.push(st.id + ': stage level must be director, vp or c-level');
-for (const p of craft.packets) { const d = craftDefs.find(x => x.id === p.id); p.lane = d.lane; p.levels = d.levels; p.section = d.section; p.status = d.status; p.stages.forEach((st, i) => { st.level = d.stages[i].level; }); }
-const ptexts = [].concat(...craft.packets.map(p => [p.title, p.role, p.blurb, JSON.stringify(p.lead), JSON.stringify(p.sections), JSON.stringify(p.key), JSON.stringify(p.grading), p.taskLead, p.planted].concat(p.taskList, p.stages.map(st => JSON.stringify(st)))), sims.roleplays.map(r => JSON.stringify(r)));
+for (const p of craft.packets) { const d = craftDefs.find(x => x.id === p.id); p.lane = d.lane; p.levels = d.levels; p.section = d.section; p.status = d.status; p.outside = (d.outside || []).map(outLink).filter(Boolean); p.stages.forEach((st, i) => { st.level = d.stages[i].level; }); }
+const ptexts = [].concat(...craft.packets.map(p => [JSON.stringify(p.outside), p.title, p.role, p.blurb, JSON.stringify(p.lead), JSON.stringify(p.sections), JSON.stringify(p.key), JSON.stringify(p.grading), p.taskLead, p.planted].concat(p.taskList, p.stages.map(st => JSON.stringify(st)))), sims.roleplays.map(r => JSON.stringify(r)));
 for (const t of ptexts) {
   if (/\{\{|NaN|Infinity|undefined/.test(t)) errors.push('unfilled or bad number in a packet or role-play: ' + String(t).slice(0, 80));
   if (bareAcronym(t)) errors.push('bare colliding acronym in a packet or role-play: ' + String(t).slice(0, 80));

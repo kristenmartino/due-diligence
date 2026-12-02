@@ -163,6 +163,14 @@ table.t th { font-weight: 600; color: var(--muted); font-size: 13px; }
   const craft = K.craft.create({ packets: BANK.craft, appKey: APP, keyStyle: 'slug', domain: 'risk, compliance and privacy', factsSubject: 'the risk register, controls, regulators or people', host });
   const sims = K.sims.create({ runs: BANK.runs, roleplays: BANK.roleplays, appKey: APP, runNoun: 'Simulation', rpHeading: 'Role-plays', host,
     roleplay: { learner: 'risk leader', rules: ['guarded', 'noCoaching', 'noUnpromptedOffer'], scoring: ['outcomeAgreesWithScore', 'verifiedQuotes'] } });
+  // Packet links into the other apps (outside.js keys on the packet, e.g. DG-1 to Corner Office's shared first 90 days module).
+  // The kit draws the packet page; the app adds the list under the packet card, in the lesson page's markup.
+  const kitPacket = craft.screens.packet;
+  craft.screens.packet = function () {
+    kitPacket.apply(this, arguments);
+    const p = BANK.craft.find(x => x.id === (host.view() || {}).packet), card = app.querySelector('main .pkcard');
+    if (p && card && p.outside && p.outside.length) card.insertAdjacentHTML('beforeend', '<h3 class="k">Linked in the other apps</h3><ul class="src">' + p.outside.map(x => '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>').join('') + '</ul>');
+  };
 
   // ---- level filter: Director / VP / C-level, one saved preference ('levels'). Items with no tags always show.
   const draftChip = x => x && x.status === 'Draft' ? '<span class="cchip draft">Draft</span>' : '';

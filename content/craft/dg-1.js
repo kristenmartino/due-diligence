@@ -5,6 +5,8 @@
 const FACTS = 'Every figure used traces to the packet or is labelled an assumption';
 module.exports = { id: 'DG-1', file: 'dg-1-first-90-days.md', status: 'Draft', lane: 'chief-risk-officer', section: 'cases', levels: ['director', 'vp', 'c-level'],
   kind: 'Operating case', title: 'First 90 days as Chief Risk Officer: a stale risk register and no appetite statement', role: 'Chief Risk Officer',
+  // Links to the shared first 90 days module in Corner Office (cross-app links brief approved by Kristen Dec 1).
+  outside: ['co-cx-1', 'co-fnd1-1'],
   stages: [
     { id: 'DG-1.1', level: 'director', title: 'Triage the inherited register', parts: [1], model: ['Stage 1', 'Register triage'], lessons: ['rap1-3', 'rap1-4'],
       checklist: ['Names the {{dg1.staleN}} of {{dg1.rows}} rows not reviewed in over a year', 'Sees the risk team owns {{dg1.riskTeamN}} risks and names a first-line owner with authority and budget for each', 'Finds the cyber dispatch outage entered twice and counted twice: {{dg1.ransEal|$}} too much in the total', 'Notes that no row has an action level and the ranks have no written definitions', 'Says the register is refreshed for meetings and informs no decision', FACTS] },

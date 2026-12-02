@@ -191,6 +191,11 @@ function ok(c, m) { if (c) pass++; else { fails.push(m); console.log('FAIL', m);
       ok(await rows('role-plays') === where[ln][1].map(id => '#rp-' + id.toLowerCase()).join(), ln + ' lists its role-plays ' + await rows('role-plays'));
     }
     for (const p of BANK.craft) { await page.goto(URL + '#packet-' + p.id.toLowerCase()); await page.waitForTimeout(250); ok((await page.locator('main').textContent()).indexOf(p.title) !== -1 && !BARE(await page.locator('main').textContent()), 'packet route opens ' + p.id + ', no bare acronym'); }
+    // Cross-app links (Dec 1): DG-1 links Corner Office's shared first 90 days module; the other packets carry no outside links.
+    await page.goto(URL + '#packet-dg-1'); await page.waitForTimeout(250);
+    const dgOut = await page.locator('main .pkcard a[target=_blank]').evaluateAll(a => a.map(x => x.getAttribute('href')));
+    ok(dgOut.join() === 'https://claude.ai/artifact/N2VEiETpzMSibw2kviFcvN#packet-cx-1,https://claude.ai/artifact/N2VEiETpzMSibw2kviFcvN#lesson-fnd1-1', 'DG-1 links Corner Office CX-1 and fnd1-1: ' + dgOut.join());
+    ok(BANK.craft.filter(p => p.id !== 'DG-1').every(p => !p.outside.length), 'only DG-1 carries outside links');
     for (const r of BANK.roleplays) { await page.goto(URL + '#rp-' + r.id.toLowerCase()); await page.waitForTimeout(250); ok((await page.locator('main').textContent()).indexOf(r.title) !== -1 && !BARE(await page.locator('main').textContent()), 'role-play route opens ' + r.id + ', no bare acronym'); }
     await go(page, '#lane-chief-compliance-officer', '.secrow');
     ok((await page.locator('.secrow[id]').evaluateAll(r => r.map(x => x.id))).join() === secIds('chief-compliance-officer'), 'Chief Compliance Officer sections and ids: ' + (secIds('chief-compliance-officer') || 'none until the decks are switched on'));
